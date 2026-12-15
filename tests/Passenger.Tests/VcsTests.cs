@@ -230,6 +230,7 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("coming back to the window reads no last commit text again and head moved elsewhere moves every files bars in one read", t => t.Coming_back_to_the_window_reads_no_last_commit_text_again_and_head_moved_elsewhere_moves_every_files_bars_in_one_read());
         Flow.StepApart<VcsTests>("a program writing in the folder without pause has the status read a second apart and its writes git ignores none", t => t.A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none());
         Flow.StepApart<VcsTests>("a folder holding a second repository lists and commits each from the commit windows tab of it", t => t.A_folder_holding_a_second_repository_lists_and_commits_each_from_the_commit_windows_tab_of_it());
+        Flow.StepApart<VcsTests>("a submodule's changed files are listed in its own repository tab", t => t.A_submodules_changed_files_are_listed_in_their_own_repository_tab());
     }
 
     /// <summary>A reftable repository's changes from outside as one flow, every step needing a git that makes one (2.45
@@ -2407,6 +2408,34 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => window.Status == "Pushed main to origin/main, which it tracks from now on", $"lib pushed from its tab's menu, where the status bar says \"{window.Status}\"");
         Assert.Equal(TestGit.Run(lib, "rev-parse", "main").Trim(), TestGit.Run(libOrigin, "rev-parse", "main").Trim());
         window.Close();
+    }
+
+    private void A_submodules_changed_files_are_listed_in_their_own_repository_tab()
+    {
+        string library = TestFolders.Create("git-library-");
+        File.WriteAllText(Path.Combine(library, "Lib.cs"), "class Lib { }\n");
+        TestGit.Init(library);
+        Git("-c", "protocol.file.allow=always", "submodule", "add", "-q", library, "lib");
+        Git("commit", "-q", "-m", "Lib");
+        string lib = Path.Combine(folder, "lib");
+        File.WriteAllText(Path.Combine(lib, "Lib.cs"), "class Lib { int size; }\n");
+
+        MainWindow window = Open();
+        window.Perform(AppActions.ShowCommit);
+        CommitView view = window.CommitView;
+        Ui.WaitFor(() => view.RepositoryTabs.Count == 2, "the Commit window's tab for the submodule");
+        Assert.Contains(view.Rows.OfType<CommitRow>(), row => row.Change.Name == "lib" && !row.CanChoose);
+
+        Ui.Click(view.RepositoryTabs[1]);
+        Ui.Landed(() => view.Vcs.Repository is { } tree && PathNames.Same(tree.Root, PathNames.Canonical(lib))
+            && view.Chosen.Count == 1, "the submodule's changed file listed in its own tab");
+        Assert.Equal("Lib.cs", view.Chosen[0].Name);
+        view.Message = "Size";
+        Assert.True(Ui.Await(view.CommitAsync(push: false), "the commit in the submodule's tab"), window.Status);
+        Assert.Equal("Size", TestGit.Run(lib, "log", "-1", "--format=%s").Trim());
+        Assert.Equal("Lib", Git("log", "-1", "--format=%s").Trim());
+        window.Close();
+        TestFolders.Delete(library);
     }
 
     private void Stashing_a_change_and_a_new_file_leaves_the_git_log_as_it_was()

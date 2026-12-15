@@ -2,7 +2,7 @@
   <!-- What every project shares. A project's own file sets only what is its own. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <!-- The version, until a vX.Y.Z tag on the commit names it. -->
+    <!-- A vX.Y.Z tag names a release; the fourth component names a feature build. -->
     <Version>0.5.8</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

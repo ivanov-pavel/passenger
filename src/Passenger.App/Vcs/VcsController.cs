@@ -83,6 +83,9 @@ public sealed class VcsController : IDisposable
     /// <summary>The working tree the open folder is in, or null when it is in none.</summary>
     public Git? Repository => git;
 
+    /// <summary>Whether this working tree is a submodule and its parent tracks it as a commit.</summary>
+    internal bool IsSubmodule { get; set; }
+
     /// <summary>The tops of other repositories under this one's, whose files its status leaves to them: a repository the
     /// open folder holds beside its own.</summary>
     public IReadOnlyList<string> LeftOut { get; set; } = [];

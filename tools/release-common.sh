@@ -16,12 +16,12 @@ checkout_root() {
 }
 
 # Prints the version, taken as version=$(release_version ROOT): a vX.Y.Z tag on the commit, else Directory.Build.props'
-# Version; anything but X.Y.Z in numbers fails.
+# Version; a fourth numeric component is allowed for feature builds.
 release_version() {
     version=$(git -C "$1" describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null | sed 's/^v//' || true)
     [ -n "$version" ] || version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$1/Directory.Build.props" | head -n 1)
-    if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-        fail "the version '$version' is not X.Y.Z in numbers (a vX.Y.Z tag on the commit, or Version in Directory.Build.props)"
+    if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$'; then
+        fail "the version '$version' is not X.Y.Z or X.Y.Z.N in numbers (a vX.Y.Z tag on the commit, or Version in Directory.Build.props)"
     fi
     echo "$version"
 }
