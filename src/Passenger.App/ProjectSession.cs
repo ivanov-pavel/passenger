@@ -1650,7 +1650,7 @@ public sealed class ProjectSession : IAsyncDisposable
         }
         foreach (Passenger.Vcs.Git tree in found)
         {
-            VcsController other = new() { Work = setup.Work, Watching = setup.Watching };
+            VcsController other = new() { Work = setup.Work, Watching = setup.Watching, IsSubmodule = await tree.IsSubmoduleAsync() };
             other.Activity = name => LocalHistory?.During(name.Shown);
             other.LookFirst = paths => LocalHistory?.LookBeforeAsync(paths) ?? Task.CompletedTask;
             others.Add(other);

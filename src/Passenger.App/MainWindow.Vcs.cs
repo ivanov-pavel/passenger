@@ -247,7 +247,18 @@ public partial class MainWindow
             other.Message += (_, message) => WhileBound(next, () => status.Text = message);
             other.Changed += (_, _) => WhileBound(next, () => OnVcsChanged());
         }
-        next.Vcs.LeftOut = [.. next.Others.Select(o => o.Repository?.Root).OfType<string>()];
+        VcsController[] repositories = [next.Vcs, .. next.Others];
+        foreach (VcsController repository in repositories)
+        {
+            repository.LeftOut = repository.Repository is { } tree
+                ? [.. next.Others.Where(other => !other.IsSubmodule && other.Repository is { } nested
+                    && PathNames.IsUnder(nested.Root, tree.Root)).Select(other => other.Repository!.Root)]
+                : [];
+            if (repository != next.Vcs)
+            {
+                IdeErrors.Observe(repository.RefreshAsync());
+            }
+        }
         IdeErrors.Observe(next.Vcs.RefreshAsync());
         OnVcsChanged();
     }
