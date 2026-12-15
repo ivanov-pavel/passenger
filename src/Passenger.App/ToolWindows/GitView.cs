@@ -39,7 +39,8 @@ public sealed class GitView : DockPanel
             }
         };
         repositories.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
-        repositoriesBar = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Small, Gaps.Hair), Children = { repositories } });
+        ToolFlow.SetFills(repositories, SearchBox.InBar);
+        repositoriesBar = ToolBars.Top(ToolBars.Flow(repositories, ToolFlow.Spring()));
         repositoriesBar.IsVisible = false;
         Children.Add(repositoriesBar);
         Children.Add(body);

@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Editor;
@@ -17,8 +16,6 @@ public sealed class RepositoryChooser : ToolDropDown
 
     public RepositoryChooser()
     {
-        HorizontalAlignment = HorizontalAlignment.Left;
-        MinWidth = 260;
         SelectionChanged += (_, _) =>
         {
             if (!showing && ChosenRepository is { } chosen)
