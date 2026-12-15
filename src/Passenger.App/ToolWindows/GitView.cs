@@ -39,6 +39,7 @@ public sealed class GitView : DockPanel
             }
         };
         repositories.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
+        repositories.HorizontalAlignment = HorizontalAlignment.Stretch;
         ToolFlow.SetFills(repositories, SearchBox.InBar);
         repositoriesBar = ToolBars.Top(ToolBars.Flow(repositories, ToolFlow.Spring()));
         repositoriesBar.IsVisible = false;
