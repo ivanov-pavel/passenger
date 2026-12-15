@@ -4,7 +4,7 @@ namespace Passenger.Vcs;
 
 /// <summary>The repositories a folder holds beside the one it is in: each working tree whose top is a folder under it, at
 /// most <see cref="Depth"/> deep (never inside a folder of dependencies or build output, nor one whose name begins with a
-/// dot), less the one it is in and the submodules of any, which their own repository commits.</summary>
+/// dot), less the one it is in; submodules are included.</summary>
 public static class GitRepositories
 {
     /// <summary>How many folders deep under the open one a repository's top is looked for.</summary>
@@ -21,7 +21,7 @@ public static class GitRepositories
         foreach (string top in tops)
         {
             if (await Git.OpenAsync(top) is { Tree: { } tree } && PathNames.Same(tree.Root, PathNames.Canonical(top))
-                && (own is null || !PathNames.Same(tree.Root, own)) && !await tree.IsSubmoduleAsync())
+                && (own is null || !PathNames.Same(tree.Root, own)))
             {
                 found.Add(tree);
             }
