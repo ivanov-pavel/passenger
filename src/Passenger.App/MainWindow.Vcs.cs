@@ -20,6 +20,10 @@ public partial class MainWindow
     private ToolWindows.CommitView? commitView;
     private ToolWindows.GitView? gitView;
     private DiffPanes? diffs;
+    private VcsController? selectedRepository;
+
+    /// <summary>The repository the Commit and Git windows show: the one chosen in either, else the folder's own.</summary>
+    private VcsController SelectedRepository => selectedRepository is { } chosen && session.Repositories.Contains(chosen) ? chosen : session.Vcs;
 
     /// <summary>The Git tool window's log.</summary>
     public ToolWindows.GitLogView GitLog => GitWindow.Log;
@@ -125,7 +129,7 @@ public partial class MainWindow
     /// <summary>The Commit window's view, as it is first shown or asked for.</summary>
     private ToolWindows.CommitView MakeCommit()
     {
-        ToolWindows.CommitView view = commitView = new ToolWindows.CommitView(session.Vcs);
+        ToolWindows.CommitView view = commitView = new ToolWindows.CommitView(SelectedRepository);
         view.OpenRequested += (_, path) => OpenFile(path);
         view.ActionRequested += (_, action) => Request(action);
         view.DiffRequested += (_, path) => IdeErrors.Observe(ShowChosenDiffAsync(path));
@@ -137,7 +141,7 @@ public partial class MainWindow
         view.ResolveRequested += (_, _) => ShowConflicts();
         view.MergeRequested += (_, path) => IdeErrors.Observe(MergeAsync(path));
         view.StageRequested += (_, asked) => IdeErrors.Observe(StageFilesAsync(asked.Changes, asked.Stage));
-        view.RepositoryChosen += (_, _) => ShowGitStatus();
+        view.RepositoryChosen += (_, repository) => FollowRepository(repository);
         view.PushRequested += (_, repository) => IdeErrors.Observe(ShowPushAsync(null, elsewhere: false, repository));
         view.CommittedUnsigned += (_, _) => IdeErrors.Observe(AskCommitSigningAsync());
         view.Committed += (_, made) =>
@@ -148,8 +152,8 @@ public partial class MainWindow
             }
         };
         view.ShowRepositories(session.Repositories);
-        view.StashDiffRequested += (_, asked) => IdeErrors.Observe(ShowStashDiffAsync(asked.Stash, asked.File));
-        view.DropStash = AskDropStashAsync;
+        view.StashDiffRequested += (_, asked) => IdeErrors.Observe(ShowStashDiffAsync(asked.Stash, asked.File, view.Vcs));
+        view.DropStash = stash => AskDropStashAsync(stash, view.Vcs);
         view.Confirm = (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown);
         return view;
     }
@@ -158,29 +162,47 @@ public partial class MainWindow
     /// commit), its branches panel given the folder's favourites.</summary>
     private ToolWindows.GitView MakeGit()
     {
-        ToolWindows.GitView view = gitView = new ToolWindows.GitView(session.Vcs);
-        view.DiffRequested += (_, chosen) => IdeErrors.Observe(ShowCommitDiffAsync(chosen.Commit, chosen.File));
-        view.CompareRequested += (_, chosen) => IdeErrors.Observe(CompareWithAsync(chosen.Local, chosen.Commit.Hash, chosen.Commit.Short, chosen.File.Path));
-        view.WorkingTreeDiffRequested += (_, chosen) => IdeErrors.Observe(CompareWithWorkingTreeAsync(chosen.Compared, chosen.File));
+        ToolWindows.GitView view = gitView = new ToolWindows.GitView(SelectedRepository);
+        view.RepositoryChosen += (_, repository) => FollowRepository(repository);
+        view.PushRequested += (_, repository) => IdeErrors.Observe(ShowPushAsync(null, elsewhere: false, repository));
+        view.DiffRequested += (_, chosen) => IdeErrors.Observe(ShowCommitDiffAsync(chosen.Commit, chosen.File, view.Vcs));
+        view.CompareRequested += (_, chosen) => IdeErrors.Observe(CompareWithAsync(chosen.Local, chosen.Commit.Hash, chosen.Commit.Short, chosen.File.Path, of: view.Vcs));
+        view.WorkingTreeDiffRequested += (_, chosen) => IdeErrors.Observe(CompareWithWorkingTreeAsync(chosen.Compared, chosen.File, view.Vcs));
         view.GetFromRequested += (_, chosen) =>
-            IdeErrors.Observe(GetFromAsync(chosen.Compared.Revision, chosen.Compared.Name, [(chosen.File.Path, chosen.File.From ?? chosen.File.Path, null)]));
+            IdeErrors.Observe(GetFromAsync(chosen.Compared.Revision, chosen.Compared.Name, [(chosen.File.Path, chosen.File.From ?? chosen.File.Path, null)], view.Vcs));
         view.OpenRequested += (_, path) => OpenFile(path);
         view.ActionRequested += (_, action) => Request(action);
         view.NewBranchRequested += (_, commit) =>
         {
+            VcsController repository = view.Vcs;
             NamePopup popup = new(VcsWords.NewBranchFrom(commit.Short), string.Empty,
-                async name => (await SwitchWithChangesAsync(name.Trim(), commit.Hash, () => session.Vcs.NewBranchAtAsync(name, commit.Hash)))?.Problem);
+                async name => (await SwitchWithChangesAsync(name.Trim(), commit.Hash, () => repository.NewBranchAtAsync(name, commit.Hash), repository))?.Problem);
             popups.Show(popup, _ => { });
         };
-        view.CheckoutRequested += (_, commit) => IdeErrors.Observe(CheckoutRevisionAsync(commit));
-        view.NewTagRequested += (_, commit) => IdeErrors.Observe(ShowNewTagAsync(commit.Hash));
-        view.ResetRequested += (_, reset) => IdeErrors.Observe(ResetToAsync(reset));
-        view.InteractiveRebaseRequested += (_, commit) => IdeErrors.Observe(InteractiveRebaseAsync(commit));
-        view.CherryPickRequested += (_, commit) => IdeErrors.Observe(CherryPickAsync(commit));
-        view.RevertRequested += (_, commit) => IdeErrors.Observe(RevertCommitAsync(commit));
+        view.CheckoutRequested += (_, commit) => IdeErrors.Observe(CheckoutRevisionAsync(commit, view.Vcs));
+        view.NewTagRequested += (_, commit) => IdeErrors.Observe(ShowNewTagAsync(commit.Hash, null, view.Vcs));
+        view.ResetRequested += (_, reset) => IdeErrors.Observe(ResetToAsync(reset, view.Vcs));
+        view.InteractiveRebaseRequested += (_, commit) => IdeErrors.Observe(InteractiveRebaseAsync(commit, view.Vcs));
+        view.CherryPickRequested += (_, commit) => IdeErrors.Observe(CherryPickAsync(commit, view.Vcs));
+        view.RevertRequested += (_, commit) => IdeErrors.Observe(RevertCommitAsync(commit, view.Vcs));
         view.LogActionItem = (log, id) => RowMenuItem(id, () => ToolContext(ToolWindowIds.Git, log));
+        view.ShowRepositories(session.Repositories);
         FollowBranches(view.Log.Branches!);
         return view;
+    }
+
+    /// <summary>Shows this repository in both VCS windows after either's chooser chose it.</summary>
+    private void FollowRepository(VcsController repository)
+    {
+        selectedRepository = repository;
+        if (commitView is { } commit && commit.Vcs != repository)
+        {
+            commit.Bind(repository);
+        }
+        if (gitView is { } git && git.Vcs != repository)
+        {
+            git.Bind(repository);
+        }
     }
 
     /// <summary>A session's Git in the window: its Commit and Git windows, what it says in the status bar, the branch
@@ -189,6 +211,7 @@ public partial class MainWindow
     {
         conflictsDialog?.Close();
         VcsController vcs = next.Vcs;
+        selectedRepository = vcs;
         commitView?.Bind(vcs);
         gitView?.Bind(vcs);
         vcs.SaveFirst = Editors.SaveAllLandedAsync;
@@ -226,6 +249,7 @@ public partial class MainWindow
         ShowGitStatus();
         FollowConflicts();
         commitView?.ShowRepositories(session.Repositories);
+        gitView?.ShowRepositories(session.Repositories);
     }
 
     /// <summary>What a working tree's branch is called where the window shows it (the toolbar's Git widget, the status bar):
@@ -545,7 +569,7 @@ public partial class MainWindow
             return null;
         }
         UnstashPopup popup = new(await session.Vcs.StashesAsync(), async (stash, pop) => (await session.Vcs.UnstashAsync(stash, pop)).Succeeded,
-            DropStashAsync, (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown), stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
+            stash => DropStashAsync(stash), (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown), stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
         popup.Done += (_, _) =>
         {
             // Escape may have closed it while a pop ran, and another popup taken its place since.
@@ -697,9 +721,10 @@ public partial class MainWindow
         pane => TakeEditorSettings(pane, whole: false), () => settings.DiffSoftWrap);
 
     /// <summary>What a commit did to a file: its first parent's text beside its own, both read-only.</summary>
-    public async Task<IDiffHost?> ShowCommitDiffAsync(CommitInfo commit, FileChange file)
+    public async Task<IDiffHost?> ShowCommitDiffAsync(CommitInfo commit, FileChange file, VcsController? of = null)
     {
-        if (session.Vcs.Repository is null)
+        VcsController vcs = of ?? session.Vcs;
+        if (vcs.Repository is null)
         {
             return null;
         }
@@ -709,8 +734,8 @@ public partial class MainWindow
             return ShowDiff(SubmoduleDiff(file.Path, moved, commit.Hash, VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject).Shown,
                 (parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent), commit.Short)));
         }
-        string before = parent is null || file.Kind is ChangeKind.Added ? string.Empty : (await session.Vcs.VersionAsync(parent, file.From ?? file.Path, file.Path))?.Text ?? string.Empty;
-        string after = file.Kind is ChangeKind.Deleted ? string.Empty : (await session.Vcs.VersionAsync(commit.Hash, file.Path, file.Path))?.Text ?? string.Empty;
+        string before = parent is null || file.Kind is ChangeKind.Added ? string.Empty : (await vcs.VersionAsync(parent, file.From ?? file.Path, file.Path))?.Text ?? string.Empty;
+        string after = file.Kind is ChangeKind.Deleted ? string.Empty : (await vcs.VersionAsync(commit.Hash, file.Path, file.Path))?.Text ?? string.Empty;
         Words leftTitle = parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent);
         MergeSide? noFile = parent is null || file.Kind is ChangeKind.Added ? MergeSide.Left : file.Kind is ChangeKind.Deleted ? MergeSide.Right : null;
         TextDocument mine = new(after);
@@ -1029,9 +1054,9 @@ public partial class MainWindow
         // From the branch chosen in the branches panel where it has the keys, else from the head.
         Add(AppActions.NewBranch, ActionTitles.NewBranch, context =>
         {
-            if ((context.Focused as Visual)?.FindAncestorOfType<ToolWindows.BranchesPanel>(includeSelf: true)?.Selected?.Branch is { } from)
+            if ((context.Focused as Visual)?.FindAncestorOfType<ToolWindows.BranchesPanel>(includeSelf: true) is { Selected.Branch: { } from } panel)
             {
-                ShowNewBranchFrom(from);
+                ShowNewBranchFrom(from, panel.Vcs);
             }
             else
             {
@@ -1045,8 +1070,12 @@ public partial class MainWindow
             Words = ["Git Operations", "Quick List", "Version Control"],
         });
         // At the commit chosen in the Git log where the log has the keys, else at HEAD; the dialog takes any other.
-        Add(AppActions.NewTag, ActionTitles.NewTag, context => IdeErrors.Observe(ShowNewTagAsync(
-            (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.GitLogView>(includeSelf: true)?.Selected?.Hash ?? "HEAD")), new("Git", 0, 10));
+        Add(AppActions.NewTag, ActionTitles.NewTag, context =>
+        {
+            bool inLog = (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.GitLogView>(includeSelf: true) is not null;
+            string at = (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.GitLogView>(includeSelf: true)?.Selected?.Hash ?? "HEAD";
+            IdeErrors.Observe(ShowNewTagAsync(at, null, inLog ? GitWindow.Vcs : session.Vcs));
+        }, new("Git", 0, 10));
         Add(AppActions.NewWorktree, ActionTitles.NewWorktree, _ => IdeErrors.Observe(ShowNewWorktreeAsync(null)), new("Git", 0, 11), whyNot: () => session.Vcs.WhyNotNewWorktree);
         Add(AppActions.Worktrees, ActionTitles.Worktrees, _ => IdeErrors.Observe(ShowWorktreesAsync()), new("Git", 0, 12), whyNot: () => session.Vcs.WhyNotOpenWorktree);
         AddRemoteActions();
@@ -1120,10 +1149,15 @@ public partial class MainWindow
             IsChecked = _ => session.Vcs.GroupsByDirectory,
         });
         // The commit chosen in the Git log and those after it, as its menu's Interactively Rebase from Here plans them.
-        actions.Add(new IdeAction(AppActions.InteractiveRebase, ActionTitles.InteractiveRebase, ActionGroups.Git, _ => IdeErrors.Observe(InteractiveRebaseAsync(gitView!.Log.Selected!)))
+        actions.Add(new IdeAction(AppActions.InteractiveRebase, ActionTitles.InteractiveRebase, ActionGroups.Git, _ =>
+            IdeErrors.Observe(InteractiveRebaseAsync(gitView!.Log.Selected!, gitView.Vcs)))
         {
-            WhyNot = context => NeedsRepository(context) ?? session.Vcs.WhyNotInteractiveRebase
-                ?? (gitView?.Log.Selected is null ? VcsWords.ChooseOldestCommit : null),
+            WhyNot = context =>
+            {
+                VcsController vcs = gitView?.Vcs ?? SelectedRepository;
+                return NeedsFolder(context) ?? (vcs.Repository is null ? vcs.NoRepository : null) ?? vcs.WhyNotInteractiveRebase
+                    ?? (gitView?.Log.Selected is null ? VcsWords.ChooseOldestCommit : null);
+            },
         });
         // The arrow of a line the log's graph cuts short, followed from the commit chosen, as a click on it follows it.
         actions.Add(new IdeAction(AppActions.GitLogOtherEnd, ActionTitles.GitLogOtherEnd, ActionGroups.Git, context => GoToOtherEnd(LogWithKeys(context)!))
@@ -1132,9 +1166,17 @@ public partial class MainWindow
         });
         actions.Add(new IdeAction(AppActions.GitLogRefresh, ActionTitles.GitLogRefresh, ActionGroups.Git, _ =>
         {
-            session.Vcs.Signatures.Forget();
+            VcsController vcs = gitView?.Vcs ?? SelectedRepository;
+            vcs.Signatures.Forget();
             IdeErrors.Observe(GitWindow.RefreshAsync());
-        }) { WhyNot = NeedsRepository });
+        })
+        {
+            WhyNot = context =>
+            {
+                VcsController vcs = gitView?.Vcs ?? SelectedRepository;
+                return NeedsFolder(context) ?? (vcs.Repository is null ? vcs.NoRepository : null);
+            },
+        });
         // The Commit window's Stashes read again, with the stash chosen and those open kept.
         actions.Add(new IdeAction(AppActions.StashesRefresh, ActionTitles.StashesRefresh, ActionGroups.Git, _ => IdeErrors.Observe(CommitView.Stashes.LoadAsync()))
         {
@@ -1254,14 +1296,15 @@ public partial class MainWindow
     private static MergeView? MergeWithKeys(ActionContext context) => context.Focused is Visual focused ? (TopLevel.GetTopLevel(focused) as MergeWindow)?.View : null;
 
     /// <summary>The Git window's Reset Current Branch to Here: a hard reset, which drops changes, only once confirmed.</summary>
-    private async Task ResetToAsync((CommitInfo Commit, ResetMode Mode) reset)
+    private async Task ResetToAsync((CommitInfo Commit, ResetMode Mode) reset, VcsController? of = null)
     {
-        if (reset.Mode == ResetMode.Hard && !await ConfirmAsync(VcsWords.ResetToHereTitle, VcsWords.ResetToHereAsked(session.Vcs.Branch ?? Head, reset.Commit.Short),
+        VcsController vcs = of ?? session.Vcs;
+        if (reset.Mode == ResetMode.Hard && !await ConfirmAsync(VcsWords.ResetToHereTitle, VcsWords.ResetToHereAsked(vcs.Branch ?? Head, reset.Commit.Short),
             VcsWords.ResetAnswer, null))
         {
             return;
         }
-        await session.Vcs.ResetAsync(reset.Commit.Hash, reset.Mode);
+        await vcs.ResetAsync(reset.Commit.Hash, reset.Mode);
     }
 
     private InteractiveRebaseDialog? interactiveRebaseDialog;
@@ -1271,8 +1314,9 @@ public partial class MainWindow
 
     /// <summary>Interactively Rebase from Here: the commits from <paramref name="from"/> up to HEAD planned in the Interactive
     /// Rebase dialog, and the plan it closes with run, one change in Local History stopping where git stops.</summary>
-    private async Task InteractiveRebaseAsync(CommitInfo from)
+    private async Task InteractiveRebaseAsync(CommitInfo from, VcsController? of = null)
     {
+        VcsController vcs = of ?? session.Vcs;
         RebasePlan? plan;
         string? onto = null;
         using (Working? reading = BeginWork(AppActions.InteractiveRebase, VcsWords.ReadingCommits))
@@ -1281,24 +1325,24 @@ public partial class MainWindow
             {
                 return;
             }
-            (plan, Words? why) = await session.Vcs.RebasePlanAsync(from);
+            (plan, Words? why) = await vcs.RebasePlanAsync(from);
             if (plan is null)
             {
                 status.Text = why;
                 reading.Tell(false, why ?? VcsWords.NoCommitsToRebase);
                 return;
             }
-            if (plan.Base is { } upon && session.Vcs.Repository is { } repository)
+            if (plan.Base is { } upon && vcs.Repository is { } repository)
             {
                 onto = $"{GitHashes.Short(upon)} {(await repository.MessageAsync(upon)).Split('\n')[0]}";
             }
         }
-        InteractiveRebaseDialog dialog = new(plan, session.Vcs.Branch ?? VcsWords.DetachedHead.Shown, onto, session.Vcs.ConflictsAheadAsync);
+        InteractiveRebaseDialog dialog = new(plan, vcs.Branch ?? VcsWords.DetachedHead.Shown, onto, vcs.ConflictsAheadAsync);
         interactiveRebaseDialog = dialog;
         dialog.Closed += (_, _) => interactiveRebaseDialog = interactiveRebaseDialog == dialog ? null : interactiveRebaseDialog;
         if (await dialog.ShowDialog<RebasePlan?>(this) is { } planned)
         {
-            await session.Vcs.InteractiveRebaseAsync(planned);
+            await vcs.InteractiveRebaseAsync(planned);
         }
     }
 

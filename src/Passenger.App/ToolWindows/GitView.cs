@@ -22,12 +22,26 @@ public sealed class GitView : DockPanel
     private readonly List<(HistoryScope? Scope, Words Title, Control View, Control Body)> histories = [];
     private readonly ToolTabs.Strip<Control> tabs = new();
     private readonly ContentControl body = new();
+    private readonly RepositoryChooser repositories = new();
+    private readonly Border repositoriesBar;
 
     public GitView(VcsController git)
     {
         vcs = git;
         Log = Take(new GitLogView(vcs));
         Shown = Log;
+        repositories.Chosen += (_, chosen) =>
+        {
+            if (chosen != vcs)
+            {
+                Bind(chosen);
+                RepositoryChosen?.Invoke(this, chosen);
+            }
+        };
+        repositories.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
+        repositoriesBar = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Small, Gaps.Hair), Children = { repositories } });
+        repositoriesBar.IsVisible = false;
+        Children.Add(repositoriesBar);
         Children.Add(body);
         tabs.Chosen += (_, view) => Show(view);
         Show(Log);
@@ -46,8 +60,28 @@ public sealed class GitView : DockPanel
     /// <summary>The tabs, for the tool window's header.</summary>
     public Control Tabs => tabs;
 
+    /// <summary>The repository whose log and branches the window shows.</summary>
+    public VcsController Vcs => vcs;
+
+    /// <summary>The repository chooser, for a test to choose in.</summary>
+    public RepositoryChooser RepositoryChooser => repositories;
+
     /// <summary>The tabs' titles, the Log's first.</summary>
     public IReadOnlyList<string> Titles => [ToolWindowWords.GitLogTab.Shown, .. histories.Select(h => h.Title.Shown)];
+
+    /// <summary>Another of the folder's repositories chosen to show the log and branches of.</summary>
+    public event EventHandler<VcsController>? RepositoryChosen;
+
+    /// <summary>Push… of a repository's choice in its menu, which the window asks of in its Push dialog.</summary>
+    public event EventHandler<VcsController>? PushRequested;
+
+    /// <summary>The choice of each repository the folder holds, shown while there are several: the one shown chosen, the
+    /// first where the one shown has no repository.</summary>
+    public void ShowRepositories(IReadOnlyList<VcsController> shown)
+    {
+        repositoriesBar.IsVisible = shown.Count > 1;
+        repositories.Show(shown, vcs);
+    }
 
     /// <summary>The history open for this, if any.</summary>
     public GitLogView? HistoryOf(HistoryScope scope) => histories.FirstOrDefault(h => h.Scope is not null && h.Scope == scope).View as GitLogView;
@@ -169,6 +203,7 @@ public sealed class GitView : DockPanel
         }
         vcs = next;
         Log.Bind(next);
+        repositories.Choose(next);
         Show(Log);
     }
 

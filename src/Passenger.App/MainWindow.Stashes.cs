@@ -12,9 +12,9 @@ public partial class MainWindow
 {
     /// <summary>What a stash did to a file: the head it was made on's text beside the stash's, both read-only; a new file it
     /// put away beside an empty side.</summary>
-    public async Task<IDiffHost?> ShowStashDiffAsync(StashInfo stash, FileChange file)
+    public async Task<IDiffHost?> ShowStashDiffAsync(StashInfo stash, FileChange file, VcsController? of = null)
     {
-        VcsController vcs = session.Vcs;
+        VcsController vcs = of ?? session.Vcs;
         if (vcs.Repository is null)
         {
             status.Text = vcs.NoRepository;
@@ -39,22 +39,22 @@ public partial class MainWindow
     }
 
     /// <summary>Drop… of a stash in the Commit window: dropped once the person agrees (<see cref="DropStashAsync"/>).</summary>
-    public async Task AskDropStashAsync(StashInfo stash)
+    public async Task AskDropStashAsync(StashInfo stash, VcsController? of = null)
     {
         StashSaid said = StashSaid.Of(stash.Message);
         if (await ConfirmAsync(VcsWords.DropStashTitle, VcsWords.DropStashAsked(said.Message, GitHashes.Short(stash.Commit)), VcsWords.DropAnswer, null))
         {
-            await DropStashAsync(stash);
+            await DropStashAsync(stash, of);
         }
     }
 
     /// <summary>A stash dropped, kept as one command of global Undo, whose Undo stores its commit back at the top of the list
     /// and whose Redo drops it again; whether it was dropped.</summary>
-    public async Task<bool> DropStashAsync(StashInfo stash)
+    public async Task<bool> DropStashAsync(StashInfo stash, VcsController? of = null)
     {
-        VcsController vcs = session.Vcs;
+        VcsController vcs = of ?? session.Vcs;
         VcsOutcome dropped = await vcs.DropStashAsync(stash);
-        if (!dropped.Succeeded || vcs != session.Vcs)
+        if (!dropped.Succeeded || !session.Repositories.Contains(vcs))
         {
             return dropped.Succeeded;
         }
