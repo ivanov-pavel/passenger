@@ -53,6 +53,11 @@ if [ -n "$signing_metadata" ]; then
 fi
 
 version=$(release_version "$root")
+# Velopack accepts SemVer2 (3 numeric components) only; feature builds use a fourth numeric component.
+case $version in
+    *.*.*.*) pack_version=${version%.*} ;;
+    *) pack_version=$version ;;
+esac
 
 rm -rf "$work" "$installer" "$portable" "$duckdb"
 [ "$rid" != win-x64 ] || rm -f "$debugger_x86"
@@ -99,7 +104,7 @@ signed_pack() {
 cd "$root"
 dotnet tool restore
 # Not Passenger as pack id (its uninstaller empties %LocalAppData%\Passenger, the person's state); --aumid is the process's own, so a pinned button shows the jump list.
-signed_pack --packId PassengerIDE --packVersion "$version" --packTitle Passenger --packAuthors Passenger \
+signed_pack --packId PassengerIDE --packVersion "$pack_version" --packTitle Passenger --packAuthors Passenger \
     --packDir "$publish" --mainExe Passenger.exe --icon "$root/src/Passenger.App/Assets/Passenger.ico" \
     --runtime "$rid" --channel "$rid" --shortcuts StartMenuRoot --aumid velopack.PassengerIDE --noPortable \
     --exclude 'lib(SkiaSharp|HarfBuzzSharp)\.pdb$' --outputDir "$release"
@@ -109,7 +114,7 @@ setup=$(find "$release" -maxdepth 1 -name '*-Setup.exe')
 cp "$setup" "$installer"
 
 # The full package's app, signed wherever the installer is: the publish but for what vpk adds and leaves out (createdump).
-full="$release/PassengerIDE-$version-$rid-full.nupkg"
+full="$release/PassengerIDE-$pack_version-$rid-full.nupkg"
 [ -f "$full" ] || fail "vpk was to write the full package $full"
 mkdir -p "$work/full" "$work/portable"
 "$bsdtar" -xf "$full" -C "$work/full"
@@ -153,7 +158,7 @@ rm -rf "$work/full" "$work/check"
 # The 32-bit host as a release file, signed as the app is: packed apart, as vpk signs only a copy of what it packs.
 if [ "$rid" = win-x64 ]; then
     host="$work/debugger-x86"
-    signed_pack --packId PassengerDebuggerX86 --packVersion "$version" --packTitle "Passenger 32-bit debugger" --packAuthors Passenger \
+    signed_pack --packId PassengerDebuggerX86 --packVersion "$pack_version" --packTitle "Passenger 32-bit debugger" --packAuthors Passenger \
         --packDir "$host" --mainExe passenger-helper.exe --runtime win-x86 --channel win-x86 --noInst --skipVeloAppCheck \
         --outputDir "$work/debugger-x86-velopack"
     hosts=$(find "$work/debugger-x86-velopack" -maxdepth 1 -name '*-full.nupkg')
@@ -180,7 +185,7 @@ fi
 # DuckDB's engine as a release file, signed as the app is: packed apart, the passenger-ide command lent as its program.
 engine="$work/duckdb"
 cp "$publish/bin/passenger-ide.exe" "$engine/passenger-ide.exe"
-signed_pack --packId PassengerDuckDb --packVersion "$version" --packTitle "DuckDB's engine for Passenger" --packAuthors Passenger \
+signed_pack --packId PassengerDuckDb --packVersion "$pack_version" --packTitle "DuckDB's engine for Passenger" --packAuthors Passenger \
     --packDir "$engine" --mainExe passenger-ide.exe --runtime "$rid" --channel "duckdb-$rid" --noInst --skipVeloAppCheck \
     --outputDir "$work/duckdb-velopack"
 engines=$(find "$work/duckdb-velopack" -maxdepth 1 -name '*-full.nupkg')
