@@ -206,7 +206,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private readonly ToolTabs.Strip<bool> pages = new();
 
     /// <summary>The repositories the folder holds, one choice each, while it holds more than one; the one chosen is listed.</summary>
-    private readonly RepositoryChooser repositories = new();
+    private readonly RepositoryChooser repositoryChooser = new();
     private readonly Border repositoriesRow;
     private readonly Panel pagesShown = new();
     private readonly ToolFlow bar;
@@ -451,7 +451,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         // However short the window, three rows of the changes stay in sight: the form scrolls first.
         changes.SizeChanged += (_, e) => form.MaxHeight = Math.Max(0, e.NewSize.Height - (ListRow.Height * 3));
 
-        repositories.Chosen += (_, chosen) =>
+        repositoryChooser.Chosen += (_, chosen) =>
         {
             if (chosen != vcs)
             {
@@ -459,10 +459,10 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 RepositoryChosen?.Invoke(this, chosen);
             }
         };
-        repositories.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
-        repositories.HorizontalAlignment = HorizontalAlignment.Stretch;
-        ToolFlow.SetFills(repositories, new ToolLayout.Fills(0));
-        repositoriesRow = ToolBars.Top(new ToolFlow { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, Gaps.Normal), Children = { repositories } });
+        repositoryChooser.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
+        repositoryChooser.HorizontalAlignment = HorizontalAlignment.Stretch;
+        ToolFlow.SetFills(repositoryChooser, new ToolLayout.Fills(0));
+        repositoriesRow = ToolBars.Top(new ToolFlow { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, Gaps.Normal), Children = { repositoryChooser } });
         repositoriesRow.IsVisible = false;
 
         Children.Add(repositoriesRow);
@@ -497,7 +497,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     public VcsController Vcs => vcs;
 
     /// <summary>The repository chooser, for a test to choose in.</summary>
-    public RepositoryChooser RepositoryChooser => repositories;
+    public RepositoryChooser RepositoryChooser => repositoryChooser;
 
     /// <summary>Another of the folder's repositories chosen to list and commit.</summary>
     public event EventHandler<VcsController>? RepositoryChosen;
@@ -515,7 +515,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             Bind(shown[0]);
             RepositoryChosen?.Invoke(this, shown[0]);
         }
-        repositories.Show(shown, vcs);
+        repositoryChooser.Show(shown, vcs);
     }
 
     /// <summary>The Changes and Stashes tabs, for the window's header, where they give way as every header's tabs do.</summary>
@@ -563,7 +563,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         vcs.KeptChanged += OnKept;
         signTurned = false;
         unsigned.IsVisible = false;
-        repositories.Choose(next);
+        repositoryChooser.Choose(next);
         Fill();
         ShowSigning();
     }

@@ -113,7 +113,7 @@ public sealed class RepositoryChooser : ToolDropDown
     {
         Words name = repository.Repository is { } tree ? Words.Verbatim(VcsController.NameOf(tree)) : ToolWindowWords.NoRepositoryName;
         Words branch = repository.Branch is { } checkedOut ? Words.Verbatim(checkedOut) : ToolWindowWords.Detached;
-        return repository.Changes.Count > 0 ? ToolWindowWords.RepositoryTabCounted(name, branch, repository.Changes.Count) : ToolWindowWords.RepositoryTab(name, branch);
+        return repository.Changes.Count > 0 ? ToolWindowWords.RepositoryChoiceCounted(name, branch, repository.Changes.Count) : ToolWindowWords.RepositoryChoice(name, branch);
     }
 
     /// <summary>The chosen repository's menu: its own Update Project, Push and Fetch.</summary>
