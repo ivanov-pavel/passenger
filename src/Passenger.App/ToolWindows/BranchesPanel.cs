@@ -158,7 +158,7 @@ public sealed class BranchesPanel : DockPanel
         repositories.HorizontalAlignment = HorizontalAlignment.Stretch;
         ToolFlow.SetFills(repositories, SearchBox.InBar);
         repositories.Chosen += (_, chosen) => RepositoryChosen?.Invoke(this, chosen);
-        repositories.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
+        repositories.PushRequested += (_, repository) => RepositoryPushRequested?.Invoke(this, repository);
         repositoryBar = ToolBars.Top(ToolBars.Flow(repositories, ToolFlow.Spring()));
         repositoryBar.IsVisible = false;
         newBranch = ToolButtons.Of(IconKeys.Add, ActionTitles.NewBranch, () => Request(NewBranchRequested, WhyNotFrom));
@@ -199,7 +199,7 @@ public sealed class BranchesPanel : DockPanel
     public event EventHandler<VcsController>? RepositoryChosen;
 
     /// <summary>Push… of a repository's choice in its menu, which the window asks of in its Push dialog.</summary>
-    public event EventHandler<VcsController>? PushRequested;
+    public event EventHandler<VcsController>? RepositoryPushRequested;
 
     /// <summary>The choice of each repository the folder holds, shown while there are several: the one shown chosen, the
     /// first where the one shown has no repository.</summary>

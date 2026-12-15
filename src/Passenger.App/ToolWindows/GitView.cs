@@ -38,7 +38,7 @@ public sealed class GitView : DockPanel
                     RepositoryChosen?.Invoke(this, chosen);
                 }
             };
-            branches.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
+            branches.RepositoryPushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
         }
         Children.Add(body);
         tabs.Chosen += (_, view) => Show(view);
