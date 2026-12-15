@@ -100,7 +100,7 @@ public sealed class BranchesPanel : DockPanel
     private VcsController vcs;
     private readonly TreeList list;
     private readonly TextBox search;
-    private readonly RepositoryChooser repositories = new();
+    private readonly RepositoryChooser repositoryChooser = new();
     private readonly Border repositoryBar;
     private readonly Dictionary<string, bool> expanded = [];
     private readonly Button newBranch;
@@ -155,11 +155,11 @@ public sealed class BranchesPanel : DockPanel
         });
         search = SearchBox.Finding(ToolWindowWords.FilterBranches);
         TypedText.Hear(search, Show);
-        repositories.HorizontalAlignment = HorizontalAlignment.Stretch;
-        ToolFlow.SetFills(repositories, SearchBox.InBar);
-        repositories.Chosen += (_, chosen) => RepositoryChosen?.Invoke(this, chosen);
-        repositories.PushRequested += (_, repository) => RepositoryPushRequested?.Invoke(this, repository);
-        repositoryBar = ToolBars.Top(ToolBars.Flow(repositories, ToolFlow.Spring()));
+        repositoryChooser.HorizontalAlignment = HorizontalAlignment.Stretch;
+        ToolFlow.SetFills(repositoryChooser, SearchBox.InBar);
+        repositoryChooser.Chosen += (_, chosen) => RepositoryChosen?.Invoke(this, chosen);
+        repositoryChooser.PushRequested += (_, repository) => PushRepositoryRequested?.Invoke(this, repository);
+        repositoryBar = ToolBars.Top(ToolBars.Flow(repositoryChooser, ToolFlow.Spring()));
         repositoryBar.IsVisible = false;
         newBranch = ToolButtons.Of(IconKeys.Add, ActionTitles.NewBranch, () => Request(NewBranchRequested, WhyNotFrom));
         update = ToolButtons.Of(IconKeys.Update, ToolWindowWords.UpdateSelected, () =>
@@ -193,20 +193,20 @@ public sealed class BranchesPanel : DockPanel
     public VcsController Vcs => vcs;
 
     /// <summary>The repository chooser, for a test to choose in.</summary>
-    public RepositoryChooser RepositoryChooser => repositories;
+    public RepositoryChooser RepositoryChooser => repositoryChooser;
 
     /// <summary>Another of the folder's repositories chosen to show the branches of.</summary>
     public event EventHandler<VcsController>? RepositoryChosen;
 
     /// <summary>Push… of a repository's choice in its menu, which the window asks of in its Push dialog.</summary>
-    public event EventHandler<VcsController>? RepositoryPushRequested;
+    public event EventHandler<VcsController>? PushRepositoryRequested;
 
     /// <summary>The choice of each repository the folder holds, shown while there are several: the one shown chosen, the
     /// first where the one shown has no repository.</summary>
     public void ShowRepositories(IReadOnlyList<VcsController> shown)
     {
         repositoryBar.IsVisible = shown.Count > 1;
-        repositories.Show(shown, vcs);
+        repositoryChooser.Show(shown, vcs);
     }
 
     /// <summary>The rows shown, top to bottom, as the groups open and the search leaves them.</summary>
@@ -442,7 +442,7 @@ public sealed class BranchesPanel : DockPanel
     public void Bind(VcsController next)
     {
         vcs = next;
-        repositories.Choose(next);
+        repositoryChooser.Choose(next);
     }
 
     /// <summary>Reads the branches again and shows them, the choice and what is open kept.</summary>

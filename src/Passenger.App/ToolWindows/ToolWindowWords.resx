@@ -1212,21 +1212,21 @@
     <value>Stashes</value>
     <comment>The Commit window's tab listing the stashes.</comment>
   </data>
-  <data name="RepositoryTab" xml:space="preserve">
+  <data name="RepositoryChoice" xml:space="preserve">
     <value>{repository} · {branch}</value>
-    <comment>A repository's tab in the Commit window, where the folder holds several: its name and its branch, no file changed.</comment>
+    <comment>A repository's choice in the Commit window and the Git log, where the folder holds several: its name and its branch, no file changed.</comment>
   </data>
-  <data name="RepositoryTabCounted" xml:space="preserve">
+  <data name="RepositoryChoiceCounted" xml:space="preserve">
     <value>{repository} · {branch} ({count, number, integer})</value>
-    <comment>A repository's tab in the Commit window: its name, its branch and how many files changed.</comment>
+    <comment>A repository's choice in the Commit window and the Git log: its name, its branch and how many files changed.</comment>
   </data>
   <data name="NoRepositoryName" xml:space="preserve">
     <value>?</value>
-    <comment>A repository's tab in the Commit window, in the place of its name, while it has no repository.</comment>
+    <comment>A repository's choice in the Commit window and the Git log, in the place of its name, while it has no repository.</comment>
   </data>
   <data name="Detached" xml:space="preserve">
     <value>detached</value>
-    <comment>A repository's tab in the Commit window, in the place of its branch, while no branch is checked out.</comment>
+    <comment>A repository's choice in the Commit window and the Git log, in the place of its branch, while no branch is checked out.</comment>
   </data>
   <data name="ExcludedFromMerge" xml:space="preserve">
     <value>Changes Excluded from Merge Commit</value>
