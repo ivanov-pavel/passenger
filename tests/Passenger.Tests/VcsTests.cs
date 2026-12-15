@@ -229,8 +229,8 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("a save leaves the explorers chosen rows the git log and go to file as they were", t => t.A_save_leaves_the_explorers_chosen_rows_the_git_log_and_go_to_file_as_they_were());
         Flow.StepApart<VcsTests>("coming back to the window reads no last commit text again and head moved elsewhere moves every files bars in one read", t => t.Coming_back_to_the_window_reads_no_last_commit_text_again_and_head_moved_elsewhere_moves_every_files_bars_in_one_read());
         Flow.StepApart<VcsTests>("a program writing in the folder without pause has the status read a second apart and its writes git ignores none", t => t.A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none());
-        Flow.StepApart<VcsTests>("a folder holding a second repository lists and commits each from the commit windows choice of it", t => t.A_folder_holding_a_second_repository_lists_and_commits_each_from_the_commit_windows_tab_of_it());
-        Flow.StepApart<VcsTests>("a submodule's changed files are listed in its own repository choice and its log shown", t => t.A_submodules_changed_files_are_listed_in_their_own_repository_tab());
+        Flow.StepApart<VcsTests>("a folder holding a second repository lists and commits each from the commit windows choice of it", t => t.A_folder_holding_a_second_repository_lists_and_commits_each_from_the_commit_windows_choice_of_it());
+        Flow.StepApart<VcsTests>("a submodule's changed files are listed in its own repository choice and its log shown", t => t.A_submodules_changed_files_are_listed_in_their_own_repository_choice());
     }
 
     /// <summary>A reftable repository's changes from outside as one flow, every step needing a git that makes one (2.45
@@ -2352,11 +2352,11 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    /// <summary>A folder holding another repository below its own: the Commit window has a tab of each, by its name, branch
-    /// and how many files changed, its own listing its file alone (the other's top left to it), the status bar's branch
-    /// names the folder's repository, a commit from each tab goes to that repository, its files and branch as they were
-    /// in the other, and a tab's Push… pushes its repository while another is chosen.</summary>
-    private void A_folder_holding_a_second_repository_lists_and_commits_each_from_the_commit_windows_tab_of_it()
+    /// <summary>A folder holding another repository below its own: the Commit window's repository choice lists each by its
+    /// name, branch and how many files changed, its own listing its file alone (the other's top left to it), the status bar's
+    /// branch names the folder's repository, the Git window follows the chosen repository, a commit from each choice goes to
+    /// that repository, its files and branch as they were in the other, and the chosen repository's Push… pushes it.</summary>
+    private void A_folder_holding_a_second_repository_lists_and_commits_each_from_the_commit_windows_choice_of_it()
     {
         string lib = Path.Combine(folder, "lib");
         Directory.CreateDirectory(lib);
@@ -2410,7 +2410,7 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    private void A_submodules_changed_files_are_listed_in_their_own_repository_tab()
+    private void A_submodules_changed_files_are_listed_in_their_own_repository_choice()
     {
         string library = TestFolders.Create("git-library-");
         File.WriteAllText(Path.Combine(library, "Lib.cs"), "class Lib { }\n");
