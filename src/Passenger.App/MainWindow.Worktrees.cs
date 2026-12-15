@@ -16,9 +16,9 @@ public partial class MainWindow
 
     /// <summary>New Worktree… from a branch or tag (null for HEAD): the dialog over the window, then the worktree it closes
     /// with made, trusted as the repository is and opened in a window of its own where asked.</summary>
-    public async Task ShowNewWorktreeAsync(BranchInfo? from)
+    public async Task ShowNewWorktreeAsync(BranchInfo? from, VcsController? of = null)
     {
-        VcsController vcs = session.Vcs;
+        VcsController vcs = of ?? session.Vcs;
         if (vcs.WhyNotNewWorktree is { } refused)
         {
             Refuse(refused);
@@ -38,7 +38,7 @@ public partial class MainWindow
         WorktreeDialog dialog = new(start, vcs.CommitAtAsync);
         worktreeDialog = dialog;
         dialog.Closed += (_, _) => worktreeDialog = worktreeDialog == dialog ? null : worktreeDialog;
-        if (await dialog.ShowDialog<WorktreeChoice?>(this) is not { } choice || vcs != session.Vcs || !(await vcs.AddWorktreeAsync(choice.Plan)).Succeeded)
+        if (await dialog.ShowDialog<WorktreeChoice?>(this) is not { } choice || !session.Repositories.Contains(vcs) || !(await vcs.AddWorktreeAsync(choice.Plan)).Succeeded)
         {
             return;
         }
@@ -172,6 +172,7 @@ public partial class MainWindow
         return same is not null && PathNames.Within(same, worktree) && (File.Exists(same) || Directory.Exists(same)) ? same : worktree;
     }
 
+<<<<<<< HEAD
     /// <summary>Remove Worktree… (<see cref="BeginRemovalAsync"/>) to its end: whether it was agreed to.</summary>
     public async Task<bool> RemoveWorktreeAsync(WorktreeInfo worktree)
     {
@@ -194,6 +195,16 @@ public partial class MainWindow
     private async Task<Removal?> BeginRemovalAsync(WorktreeInfo worktree)
     {
         VcsController vcs = session.Vcs;
+=======
+    /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule
+    /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>) or while
+    /// another removal is under way, before the question and once it is answered; else, the person agreeing, told what goes
+    /// to the Trash with its folder (its changes no commit holds, the files git ignores there), the folder moved there and
+    /// the worktree forgotten by git (<see cref="VcsController.RemoveWorktreeAsync"/>). Whether it went.</summary>
+    public async Task<bool> RemoveWorktreeAsync(WorktreeInfo worktree, VcsController? of = null)
+    {
+        VcsController vcs = of ?? session.Vcs;
+>>>>>>> 22e03cc (Show the Git log of the chosen repository and use a repository drop-down)
         if (Refused())
         {
             return null;
@@ -207,7 +218,7 @@ public partial class MainWindow
                 ? branch is null ? VcsWords.TrashWorktree(worktree.Name, folder, changed) : VcsWords.TrashWorktreeBranchStays(worktree.Name, folder, changed, branch)
                 : branch is null ? VcsWords.TrashCommittedWorktree(worktree.Name, folder) : VcsWords.TrashCommittedWorktreeBranchStays(worktree.Name, folder, branch);
         // Asked again once answered: a window may have opened the worktree while the question stood.
-        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null, lasting: changes > 0) || vcs != session.Vcs || Refused())
+        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null, lasting: changes > 0) || !session.Repositories.Contains(vcs) || Refused())
         {
             return null;
         }

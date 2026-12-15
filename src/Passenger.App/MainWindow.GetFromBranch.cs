@@ -15,9 +15,9 @@ public partial class MainWindow
     /// the revision has none of goes to the Trash. One command Undo takes back whole; refused, nothing written, where a file is
     /// binary in the revision, a symbolic link in it or here (whose text is a link's target, never a file's) or, in a folder
     /// not trusted, stored through a filter. What came of it, said in the status bar.</summary>
-    public async Task<VcsOutcome> GetFromAsync(string revision, string version, IReadOnlyList<(string Path, string Then, string? Origin)> files)
+    public async Task<VcsOutcome> GetFromAsync(string revision, string version, IReadOnlyList<(string Path, string Then, string? Origin)> files, VcsController? of = null)
     {
-        VcsController vcs = session.Vcs;
+        VcsController vcs = of ?? (files.Count > 0 ? session.VcsFor(files[0].Path) : session.Vcs);
         if (vcs.Repository is null)
         {
             return Told(false, vcs.NoRepository);
@@ -59,7 +59,7 @@ public partial class MainWindow
             }
         }
         Words what = Plural.Listed(Words.Names(files.Select(f => Path.GetFileName(f.Path))));
-        if (vcs != session.Vcs)
+        if (!session.Repositories.Contains(vcs))
         {
             return new VcsOutcome(false, VcsWords.WindowLeftFolder);
         }
