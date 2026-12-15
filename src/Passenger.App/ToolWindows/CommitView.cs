@@ -456,6 +456,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             }
         };
         repositories.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
+        repositories.HorizontalAlignment = HorizontalAlignment.Stretch;
         ToolFlow.SetFills(repositories, new ToolLayout.Fills(0));
         repositoriesRow = ToolBars.Top(new ToolFlow { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, Gaps.Normal), Children = { repositories } });
         repositoriesRow.IsVisible = false;
