@@ -15,9 +15,9 @@ public partial class MainWindow
 
     /// <summary>New Tag… at a revision (a commit's hash, a branch, HEAD), or Move Tag… of the tag <paramref name="moving"/>:
     /// the dialog over the window, then the plan it closes with carried out.</summary>
-    public async Task ShowNewTagAsync(string at, string? moving = null)
+    public async Task ShowNewTagAsync(string at, string? moving = null, VcsController? of = null)
     {
-        VcsController vcs = session.Vcs;
+        VcsController vcs = of ?? session.Vcs;
         TagStart start;
         using (Working? reading = BeginWork(AppActions.NewTag, VcsWords.ReadingRemotesAndSigning))
         {
@@ -30,7 +30,7 @@ public partial class MainWindow
         TagDialog dialog = new(start, vcs.CommitAtAsync, vcs.TagOfAsync);
         tagDialog = dialog;
         dialog.Closed += (_, _) => tagDialog = tagDialog == dialog ? null : tagDialog;
-        if (await dialog.ShowDialog<TagPlan?>(this) is { } plan && vcs == session.Vcs)
+        if (await dialog.ShowDialog<TagPlan?>(this) is { } plan && session.Repositories.Contains(vcs))
         {
             await vcs.MakeTagAsync(plan);
         }
@@ -38,9 +38,9 @@ public partial class MainWindow
 
     /// <summary>A tag's Push…: to the only remote or the one chosen of several; where that remote has its own tag of the
     /// name, naming another commit, the person is asked whether to push this one in its place.</summary>
-    public async Task PushTagAsync(BranchInfo tag)
+    public async Task PushTagAsync(BranchInfo tag, VcsController? of = null)
     {
-        VcsController vcs = session.Vcs;
+        VcsController vcs = of ?? session.Vcs;
         if (await vcs.TagRemoteAsync(tag.Name, VcsWords.PushTagTo(tag.Name)) is not { } remote)
         {
             return;
@@ -54,9 +54,9 @@ public partial class MainWindow
     }
 
     /// <summary>A tag's Delete on Remote…: on the only remote or the one chosen of several, once the person agrees.</summary>
-    public async Task DeleteRemoteTagAsync(BranchInfo tag)
+    public async Task DeleteRemoteTagAsync(BranchInfo tag, VcsController? of = null)
     {
-        VcsController vcs = session.Vcs;
+        VcsController vcs = of ?? session.Vcs;
         if (await vcs.TagRemoteAsync(tag.Name, VcsWords.DeleteTagOn(tag.Name)) is not { } remote)
         {
             return;

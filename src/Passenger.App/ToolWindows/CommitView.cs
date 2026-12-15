@@ -192,10 +192,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private readonly TreeList list;
     private readonly ToolTabs.Strip<bool> pages = new();
 
-    /// <summary>The repositories the folder holds, one tab each, while it holds more than one; the one chosen is listed.</summary>
-    private readonly ToolTabs.Strip<VcsController> repositories = new();
+    /// <summary>The repositories the folder holds, one choice each, while it holds more than one; the one chosen is listed.</summary>
+    private readonly RepositoryChooser repositories = new();
     private readonly Border repositoriesRow;
-    private bool listingRepositories;
     private readonly Panel pagesShown = new();
     private readonly ToolFlow bar;
     private readonly DockPanel changes;
@@ -450,12 +449,13 @@ public sealed class CommitView : DockPanel, IOwnKeys
 
         repositories.Chosen += (_, chosen) =>
         {
-            if (!listingRepositories && chosen != vcs)
+            if (chosen != vcs)
             {
                 Bind(chosen);
                 RepositoryChosen?.Invoke(this, chosen);
             }
         };
+        repositories.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
         repositoriesRow = ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Small, Gaps.Hair), Children = { repositories } });
         repositoriesRow.IsVisible = false;
 
@@ -490,73 +490,26 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// <summary>The repository whose changes are listed and committed.</summary>
     public VcsController Vcs => vcs;
 
+    /// <summary>The repository chooser, for a test to choose in.</summary>
+    public RepositoryChooser RepositoryChooser => repositories;
+
     /// <summary>Another of the folder's repositories chosen to list and commit.</summary>
     public event EventHandler<VcsController>? RepositoryChosen;
 
-    /// <summary>The tab of each repository the folder holds, by its name, branch and how many files changed, shown while
+    /// <summary>Push… of a repository's choice in its menu, which the window asks of in its Push dialog.</summary>
+    public event EventHandler<VcsController>? PushRequested;
+
+    /// <summary>The choice of each repository the folder holds, by its name, branch and how many files changed, shown while
     /// there are several: the one listed chosen, the first where the one listed has no repository.</summary>
     public void ShowRepositories(IReadOnlyList<VcsController> shown)
     {
         repositoriesRow.IsVisible = shown.Count > 1;
-        listingRepositories = true;
-        try
-        {
-            // The same repositories keep their tabs, only their words said again, as each status read calls here.
-            if (shown.Count > 1 && repositories.Keys.SequenceEqual(shown))
-            {
-                foreach (VcsController each in shown)
-                {
-                    repositories[each][ShownWords.ContentProperty] = Titled(each);
-                    repositories[each].ContextMenu = RepositoryMenu(each);
-                }
-            }
-            else
-            {
-                repositories.Clear();
-                foreach (VcsController each in shown.Count > 1 ? shown : [])
-                {
-                    repositories.Add(each, Titled(each)).ContextMenu = RepositoryMenu(each);
-                }
-            }
-            if (shown.Count > 1)
-            {
-                repositories.Choice = shown.Contains(vcs) ? vcs : shown[0];
-            }
-        }
-        finally
-        {
-            listingRepositories = false;
-        }
         if (shown.Count > 0 && !shown.Contains(vcs) && vcs.Repository is null)
         {
             Bind(shown[0]);
             RepositoryChosen?.Invoke(this, shown[0]);
         }
-    }
-
-    /// <summary>Push… of a repository's tab, which the window asks of in its Push dialog.</summary>
-    public event EventHandler<VcsController>? PushRequested;
-
-    /// <summary>A repository's tab's menu: its own Update Project, Push… and Fetch, whichever tab is chosen.</summary>
-    private ContextMenu RepositoryMenu(VcsController repository) => new()
-    {
-        ItemsSource = (Control[])
-        [
-            ListMenus.Item(ActionTitles.UpdateProject, () => IdeErrors.Observe(repository.UpdateAsync()), repository.WhyNotRemote),
-            ListMenus.Item(ActionTitles.Push, () => PushRequested?.Invoke(this, repository), repository.WhyNotRemote),
-            ListMenus.Item(ActionTitles.Fetch, () => IdeErrors.Observe(repository.FetchAsync()), repository.WhyNotRemote),
-        ],
-    };
-
-    /// <summary>The repositories' tabs, for a test to choose in.</summary>
-    public IReadOnlyList<Avalonia.Controls.Primitives.ToggleButton> RepositoryTabs => repositoriesRow.IsVisible ? repositories.Toggles : [];
-
-    /// <summary>A repository's tab's words: its name, its branch, and how many files changed.</summary>
-    public static Words Titled(VcsController repository)
-    {
-        Words name = repository.Repository is { } tree ? Words.Verbatim(VcsController.NameOf(tree)) : ToolWindowWords.NoRepositoryName;
-        Words branch = repository.Branch is { } checkedOut ? Words.Verbatim(checkedOut) : ToolWindowWords.Detached;
-        return repository.Changes.Count > 0 ? ToolWindowWords.RepositoryTabCounted(name, branch, repository.Changes.Count) : ToolWindowWords.RepositoryTab(name, branch);
+        repositories.Show(shown, vcs);
     }
 
     /// <summary>The Stashes tab's own toggle in the toolbar.</summary>
@@ -601,6 +554,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         vcs.KeptChanged += OnKept;
         signTurned = false;
         unsigned.IsVisible = false;
+        repositories.Choose(next);
         Fill();
         ShowSigning();
     }

@@ -179,6 +179,9 @@ public sealed class BranchesPanel : DockPanel
         UpdateTools();
     }
 
+    /// <summary>The repository whose branches the panel shows.</summary>
+    public VcsController Vcs => vcs;
+
     /// <summary>The rows shown, top to bottom, as the groups open and the search leaves them.</summary>
     public IReadOnlyList<BranchNode> Rows => rows;
 

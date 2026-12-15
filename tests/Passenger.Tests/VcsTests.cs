@@ -229,8 +229,8 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("a save leaves the explorers chosen rows the git log and go to file as they were", t => t.A_save_leaves_the_explorers_chosen_rows_the_git_log_and_go_to_file_as_they_were());
         Flow.StepApart<VcsTests>("coming back to the window reads no last commit text again and head moved elsewhere moves every files bars in one read", t => t.Coming_back_to_the_window_reads_no_last_commit_text_again_and_head_moved_elsewhere_moves_every_files_bars_in_one_read());
         Flow.StepApart<VcsTests>("a program writing in the folder without pause has the status read a second apart and its writes git ignores none", t => t.A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none());
-        Flow.StepApart<VcsTests>("a folder holding a second repository lists and commits each from the commit windows tab of it", t => t.A_folder_holding_a_second_repository_lists_and_commits_each_from_the_commit_windows_tab_of_it());
-        Flow.StepApart<VcsTests>("a submodule's changed files are listed in its own repository tab", t => t.A_submodules_changed_files_are_listed_in_their_own_repository_tab());
+        Flow.StepApart<VcsTests>("a folder holding a second repository lists and commits each from the commit windows choice of it", t => t.A_folder_holding_a_second_repository_lists_and_commits_each_from_the_commit_windows_tab_of_it());
+        Flow.StepApart<VcsTests>("a submodule's changed files are listed in its own repository choice and its log shown", t => t.A_submodules_changed_files_are_listed_in_their_own_repository_tab());
     }
 
     /// <summary>A reftable repository's changes from outside as one flow, every step needing a git that makes one (2.45
@@ -2377,16 +2377,16 @@ public sealed partial class VcsTests : IDisposable
         window.Perform(AppActions.ShowCommit);
         CommitView view = window.CommitView;
         string top = VcsController.NameOf(window.Vcs.Repository!);
-        Ui.WaitFor(() => view.RepositoryTabs.Count == 2, "the Commit window's tab of each repository");
-        Ui.Landed(() => view.RepositoryTabs.Select(t => t.Content as string).SequenceEqual([$"{top} · main (1)", "lib · main (1)"]),
-            $"the tabs of {top} and lib with their branches and changes, where they say [{string.Join(", ", view.RepositoryTabs.Select(t => t.Content))}]");
+        Ui.WaitFor(() => view.RepositoryChooser.ItemCount == 2, "the Commit window's choice of each repository");
+        Ui.Landed(() => SettingsTests.Choices(view.RepositoryChooser).SequenceEqual([$"{top} \u00b7 main (1)", "lib \u00b7 main (1)"]),
+            $"the choices of {top} and lib with their branches and changes, where they say [{string.Join(", ", SettingsTests.Choices(view.RepositoryChooser))}]");
         Assert.Equal([PathNames.Canonical(Path.Combine(folder, "Shop.cs"))], view.Chosen.Select(c => c.Path));
         Assert.Equal($"{top}: main", window.FindControl<TextBlock>("GitBranchText")?.Text);
 
         view.Message = "Twice";
         Assert.True(Ui.Await(view.CommitAsync(push: false), "the commit in the folder's repository"), window.Status);
         Assert.Equal("Twice", Git("log", "-1", "--format=%s").Trim());
-        Ui.Click(view.RepositoryTabs[1]);
+        SettingsTests.Choose(view.RepositoryChooser, SettingsTests.Choices(view.RepositoryChooser)[1]!);
         Ui.Landed(() => view.Vcs.Repository is { } tree && PathNames.Same(tree.Root, PathNames.Canonical(lib)) && view.Chosen.Count == 1, "lib's changed file listed");
         Assert.Equal(PathNames.Canonical(Path.Combine(lib, "Lib.cs")), view.Chosen[0].Path);
         view.Message = "Size";
@@ -2395,17 +2395,26 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(string.Empty, TestGit.Run(lib, "status", "--porcelain").Trim());
         Assert.Equal("Twice", Git("log", "-1", "--format=%s").Trim());
 
-        // Each repository's tab pushes that repository, whichever is chosen.
+        // The Git window follows the chosen repository, and its chooser brings the Commit window back.
+        window.Perform(AppActions.ShowGit);
+        Ui.Landed(() => window.GitWindow.Vcs == view.Vcs && window.GitLog.Rows.Any(row => row.Commit.Subject == "Size"),
+            $"the log of lib, which lists [{string.Join(", ", window.GitLog.Rows.Select(row => row.Commit.Subject))}]");
+        SettingsTests.Choose(window.GitWindow.RepositoryChooser, SettingsTests.Choices(window.GitWindow.RepositoryChooser)[0]!);
+        Ui.Landed(() => view.Vcs == window.Vcs && window.GitWindow.Vcs == window.Vcs && window.GitLog.Rows.Any(row => row.Commit.Subject == "Twice"),
+            $"the folder's log and changes after choosing its repository, where the log lists [{string.Join(", ", window.GitLog.Rows.Select(row => row.Commit.Subject))}]");
+
+        // The chosen repository's menu pushes that repository.
         string libOrigin = TestFolders.Create("git-lib-origin-");
         TestGit.Run(libOrigin, "init", "-q", "--bare", "-b", "main");
         TestGit.Run(lib, "remote", "add", "origin", libOrigin);
-        Ui.Click(view.RepositoryTabs[0]);
-        Ui.ChooseFromMenu(view.RepositoryTabs[1], "Push…");
+        SettingsTests.Choose(view.RepositoryChooser, SettingsTests.Choices(view.RepositoryChooser)[1]!);
+        Ui.Landed(() => view.Vcs.Repository is { } tree && PathNames.Same(tree.Root, PathNames.Canonical(lib)) && window.GitWindow.Vcs == view.Vcs, "lib chosen again");
+        Ui.ChooseFromMenu(view.RepositoryChooser, ActionTitles.Push.English);
         Ui.PumpUntil(() => window.PushWindow is { IsVisible: true }, "the Push dialog of lib");
         PushDialog pushing = DialogButtonsTests.Check(window.PushWindow!);
         Assert.Equal(["Size"], pushing.Sends.Take(1).Select(c => c.Subject));
         Ui.ClickButton(pushing, "Push");
-        Ui.Landed(() => window.Status == "Pushed main to origin/main, which it tracks from now on", $"lib pushed from its tab's menu, where the status bar says \"{window.Status}\"");
+        Ui.Landed(() => window.Status == "Pushed main to origin/main, which it tracks from now on", $"lib pushed from its menu, where the status bar says \"{window.Status}\"");
         Assert.Equal(TestGit.Run(lib, "rev-parse", "main").Trim(), TestGit.Run(libOrigin, "rev-parse", "main").Trim());
         window.Close();
     }
@@ -2423,17 +2432,20 @@ public sealed partial class VcsTests : IDisposable
         MainWindow window = Open();
         window.Perform(AppActions.ShowCommit);
         CommitView view = window.CommitView;
-        Ui.WaitFor(() => view.RepositoryTabs.Count == 2, "the Commit window's tab for the submodule");
+        Ui.WaitFor(() => view.RepositoryChooser.ItemCount == 2, "the Commit window's choice for the submodule");
         Assert.Contains(view.Rows.OfType<CommitRow>(), row => row.Change.Name == "lib" && !row.CanChoose);
 
-        Ui.Click(view.RepositoryTabs[1]);
+        SettingsTests.Choose(view.RepositoryChooser, SettingsTests.Choices(view.RepositoryChooser)[1]!);
         Ui.Landed(() => view.Vcs.Repository is { } tree && PathNames.Same(tree.Root, PathNames.Canonical(lib))
-            && view.Chosen.Count == 1, "the submodule's changed file listed in its own tab");
+            && view.Chosen.Count == 1, "the submodule's changed file listed in its own choice");
         Assert.Equal("Lib.cs", view.Chosen[0].Name);
         view.Message = "Size";
-        Assert.True(Ui.Await(view.CommitAsync(push: false), "the commit in the submodule's tab"), window.Status);
+        Assert.True(Ui.Await(view.CommitAsync(push: false), "the commit in the submodule's choice"), window.Status);
         Assert.Equal("Size", TestGit.Run(lib, "log", "-1", "--format=%s").Trim());
         Assert.Equal("Lib", Git("log", "-1", "--format=%s").Trim());
+        window.Perform(AppActions.ShowGit);
+        Ui.Landed(() => window.GitWindow.Vcs == view.Vcs && window.GitLog.Rows.Any(row => row.Commit.Subject == "Size"),
+            $"the submodule's log, which lists [{string.Join(", ", window.GitLog.Rows.Select(row => row.Commit.Subject))}]");
         window.Close();
         TestFolders.Delete(library);
     }

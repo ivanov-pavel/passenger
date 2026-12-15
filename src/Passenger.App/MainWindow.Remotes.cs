@@ -39,9 +39,10 @@ public partial class MainWindow
     }
 
     /// <summary>Manage Remotes…: the Remotes dialog over the window, each change made through it read again as it lands.</summary>
-    public RemotesDialog ShowRemotes()
+    public RemotesDialog ShowRemotes(VcsController? of = null)
     {
-        RemotesDialog dialog = new(session.Vcs.RemoteUrlsAsync, EditRemoteAsync, AskRemoveRemoteAsync);
+        VcsController vcs = of ?? session.Vcs;
+        RemotesDialog dialog = new(vcs.RemoteUrlsAsync, editing => EditRemoteAsync(editing, vcs), remote => AskRemoveRemoteAsync(remote, vcs));
         remotesDialog = dialog;
         dialog.Closed += (_, _) => remotesDialog = remotesDialog == dialog ? null : remotesDialog;
         dialog.Show(this);
@@ -50,9 +51,9 @@ public partial class MainWindow
 
     /// <summary>Add Remote… (<paramref name="editing"/> null) or Edit Remote…: the dialog over the window in front, then the
     /// plan it closes with carried out.</summary>
-    public async Task EditRemoteAsync(RemoteInfo? editing)
+    public async Task EditRemoteAsync(RemoteInfo? editing, VcsController? of = null)
     {
-        VcsController vcs = session.Vcs;
+        VcsController vcs = of ?? session.Vcs;
         RemoteStart start;
         using (Working? reading = BeginWork(AppActions.ManageRemotes, VcsWords.ReadingRemotes))
         {
@@ -68,7 +69,7 @@ public partial class MainWindow
         RemoteDialog dialog = new(start);
         remoteDialog = dialog;
         dialog.Closed += (_, _) => remoteDialog = remoteDialog == dialog ? null : remoteDialog;
-        if (await dialog.ShowDialog<RemotePlan?>(Frontmost) is { } plan && vcs == session.Vcs)
+        if (await dialog.ShowDialog<RemotePlan?>(Frontmost) is { } plan && session.Repositories.Contains(vcs))
         {
             await vcs.SaveRemoteAsync(plan);
         }
@@ -76,9 +77,9 @@ public partial class MainWindow
 
     /// <summary>A remote of the branches panel, by its name, given to <paramref name="act"/> with its URLs as git has them
     /// now; one gone since the panel was read is said so.</summary>
-    private async Task EditRemoteNamedAsync(string name, Func<RemoteInfo, Task> act)
+    private async Task EditRemoteNamedAsync(string name, Func<RemoteInfo, Task> act, VcsController vcs)
     {
-        if ((await session.Vcs.RemoteUrlsAsync()).FirstOrDefault(r => r.Name == name) is { } remote)
+        if ((await vcs.RemoteUrlsAsync()).FirstOrDefault(r => r.Name == name) is { } remote)
         {
             await act(remote);
         }
@@ -90,13 +91,13 @@ public partial class MainWindow
 
     /// <summary>Remove Remote…: what goes said first (its branches here, the local branches tracking it, the repository it
     /// names kept whole), then removed once the person agrees.</summary>
-    public async Task AskRemoveRemoteAsync(RemoteInfo remote)
+    public async Task AskRemoveRemoteAsync(RemoteInfo remote, VcsController? of = null)
     {
-        VcsController vcs = session.Vcs;
+        VcsController vcs = of ?? session.Vcs;
         int branches = (await vcs.BranchTreeAsync()).Branches.Count(b => b.Kind == RefKind.Remote && b.Name.StartsWith(remote.Name + "/", StringComparison.Ordinal));
         IReadOnlyList<string> tracking = await vcs.TrackingAsync(remote.Name);
         Words text = VcsWords.RemoveRemoteAsks(remote.Name, branches, tracking.Count, Plural.Listed(Words.Names(tracking)), VcsController.UrlShown(remote.Url));
-        if (await ConfirmAsync(VcsWords.RemoveRemoteTitle, text, VcsWords.RemoveRemoteAnswer, null, lasting: true) && vcs == session.Vcs)
+        if (await ConfirmAsync(VcsWords.RemoveRemoteTitle, text, VcsWords.RemoveRemoteAnswer, null, lasting: true) && session.Repositories.Contains(vcs))
         {
             await vcs.RemoveRemoteAsync(remote.Name);
         }
@@ -131,7 +132,7 @@ public partial class MainWindow
         PushDialog dialog = new(start, vcs.PushPreviewAsync, first);
         pushDialog = dialog;
         dialog.Closed += (_, _) => pushDialog = pushDialog == dialog ? null : pushDialog;
-        if (await dialog.ShowDialog<PushPlan?>(Frontmost) is not { } plan || (vcs != session.Vcs && !session.Others.Contains(vcs)))
+        if (await dialog.ShowDialog<PushPlan?>(Frontmost) is not { } plan || !session.Repositories.Contains(vcs))
         {
             return;
         }
