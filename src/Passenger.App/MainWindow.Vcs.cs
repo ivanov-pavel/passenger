@@ -218,8 +218,8 @@ public partial class MainWindow
         return menu;
     }
 
-    /// <summary>Shows the chosen repository's name, badge and tip in the title bar, hiding the widget while the folder
-    /// holds one repository alone.</summary>
+    /// <summary>Shows the chosen repository's name and tip in the title bar, hiding the widget while the folder holds one
+    /// repository alone.</summary>
     private void ShowRepositoryChoice()
     {
         bool several = session.Repositories.Count > 1;
@@ -231,8 +231,6 @@ public partial class MainWindow
         VcsController selected = SelectedRepository;
         Words name = selected.Repository is { } tree ? Words.Verbatim(VcsController.NameOf(tree)) : ToolWindows.ToolWindowWords.NoRepositoryName;
         RepositoryName[ShownWords.TextProperty] = name;
-        RepositoryBadgeText.Text = Initials(name.Shown);
-        RepositoryBadge.IsVisible = true;
         RepositoryButton[ShownWords.TipProperty] = RepositoryTitle(selected);
     }
 
@@ -245,19 +243,11 @@ public partial class MainWindow
             : ToolWindows.ToolWindowWords.RepositoryChoice(name, branch);
     }
 
-    /// <summary>Shows this repository in both VCS windows and the title bar's widget.</summary>
+    /// <summary>Shows this repository in both VCS windows, the title bar's widgets and the status bar's Git.</summary>
     private void FollowRepository(VcsController repository)
     {
         selectedRepository = repository;
-        if (commitView is { } commit && commit.Vcs != repository)
-        {
-            commit.Bind(repository);
-        }
-        if (gitView is { } git && git.Vcs != repository)
-        {
-            git.Bind(repository);
-        }
-        ShowRepositoryChoice();
+        FollowSelectedRepository();
     }
 
     /// <summary>A session's Git in the window: its Commit and Git windows, what it says in the status bar, the branch
@@ -288,8 +278,6 @@ public partial class MainWindow
     private void OnVcsChanged()
     {
         VcsController vcs = session.Vcs;
-        BranchName[ShownWords.TextProperty] = vcs.Repository is null ? VcsWords.VersionControl : BranchWords;
-        BranchButton[ShownWords.TipProperty] = vcs.Repository is null ? vcs.Refused ?? VcsWords.VersionControl : VcsWords.ToolbarBranchTip(BranchWords);
         // Every repository's files take their colours, each file's from the innermost holding it.
         Dictionary<string, ChangeKind> changed = new(PathNames.Comparer);
         foreach (VcsController each in (VcsController[])[vcs, .. session.Others])
@@ -301,9 +289,17 @@ public partial class MainWindow
         }
         Explorer.Tree.SetChanges(changed);
         Explorer.ShowSubmodules(vcs.Submodules);
-        ShowGitStatus();
         FollowConflicts();
+        FollowSelectedRepository();
+    }
+
+    /// <summary>Shows the chosen repository in the VCS windows, the title bar's widgets and the status bar's Git.</summary>
+    private void FollowSelectedRepository()
+    {
         VcsController selected = SelectedRepository;
+        Words branch = BranchNameOf(selected);
+        BranchName[ShownWords.TextProperty] = selected.Repository is null ? VcsWords.VersionControl : branch;
+        BranchButton[ShownWords.TipProperty] = selected.Repository is null ? selected.Refused ?? VcsWords.VersionControl : VcsWords.ToolbarBranchTip(branch);
         if (commitView is { } commit && commit.Vcs != selected)
         {
             commit.Bind(selected);
@@ -312,14 +308,20 @@ public partial class MainWindow
         {
             git.Bind(selected);
         }
+        ShowGitStatus();
         ShowRepositoryChoice();
     }
 
-    /// <summary>What a working tree's branch is called where the window shows it (the toolbar's Git widget, the status bar):
-    /// with the folder's repository's name before it where the folder holds others.</summary>
-    private Words BranchWords => session.Others.Count > 0 && session.Vcs.Repository is { } own
-        ? VcsWords.RepositoryBranch(VcsController.NameOf(own), session.Vcs.Branch is { } branch ? Words.Verbatim(branch) : VcsWords.DetachedHead)
-        : session.Vcs.Branch is { } checkedOut ? Words.Verbatim(checkedOut) : VcsWords.DetachedHead;
+    /// <summary>What the status bar's Git names the chosen repository's branch, with the repository's name before it where
+    /// the folder holds several.</summary>
+    private Words BranchWords => BranchWordsOf(SelectedRepository);
+
+    private Words BranchWordsOf(VcsController vcs) => session.Repositories.Count > 1 && vcs.Repository is { } own
+        ? VcsWords.RepositoryBranch(VcsController.NameOf(own), BranchNameOf(vcs))
+        : BranchNameOf(vcs);
+
+    /// <summary>The branch checked out of <paramref name="vcs"/>, or that none is.</summary>
+    private static Words BranchNameOf(VcsController vcs) => vcs.Branch is { } checkedOut ? Words.Verbatim(checkedOut) : VcsWords.DetachedHead;
 
     /// <summary>The folder's other repositories as the window follows them: each asks and says as its own does, and its
     /// changes are listed and coloured as its own's are.</summary>
@@ -371,6 +373,7 @@ public partial class MainWindow
         {
             return;
         }
+        VcsController vcs = SelectedRepository;
         ContextMenu menu = new();
         ActionContext context = actions!.Context();
         MenuItem Action(string id)
@@ -380,13 +383,19 @@ public partial class MainWindow
             actions.ShowKeys(item, id);
             return item;
         }
-        if (session.Vcs.Repository is null)
+        MenuItem Command(string id, Action run, Words? whyNot = null)
         {
-            if (session.Vcs.Refused is { } refused)
+            MenuItem item = ToolWindows.ListMenus.Item(actions[id]!.Title, run, whyNot);
+            actions.ShowKeys(item, id);
+            return item;
+        }
+        if (vcs.Repository is null)
+        {
+            if (vcs.Refused is { } refused)
             {
                 // Git's reason names what lets it in, or installs it; a new repository in the folder would not.
                 status.Text = refused;
-                menu.Items.Add(ToolWindows.ListMenus.Notice(session.Vcs.GitMissing ? VcsWords.GitNotInstalled : VcsWords.GitRefusesRepository));
+                menu.Items.Add(ToolWindows.ListMenus.Notice(vcs.GitMissing ? VcsWords.GitNotInstalled : VcsWords.GitRefusesRepository));
             }
             else if (Folder is not null)
             {
@@ -399,15 +408,15 @@ public partial class MainWindow
             Open(menu, widget);
             return;
         }
-        menu.Items.Add(Action(AppActions.UpdateProject));
-        menu.Items.Add(Action(AppActions.Fetch));
-        menu.Items.Add(Action(AppActions.NewBranch));
-        menu.Items.Add(Action(AppActions.Commit));
-        menu.Items.Add(Action(AppActions.Push));
-        menu.Items.Add(Action(AppActions.Stash));
-        menu.Items.Add(Action(AppActions.Unstash));
+        menu.Items.Add(Command(AppActions.UpdateProject, () => IdeErrors.Observe(vcs.UpdateAsync()), vcs.WhyNotRemote));
+        menu.Items.Add(Command(AppActions.Fetch, () => IdeErrors.Observe(vcs.FetchAsync()), vcs.WhyNotRemote));
+        menu.Items.Add(Command(AppActions.NewBranch, () => ShowNewBranch(vcs)));
+        menu.Items.Add(Command(AppActions.Commit, () => ShowCommitFor(vcs)));
+        menu.Items.Add(Command(AppActions.Push, () => IdeErrors.Observe(AskedByAgent(context) ? vcs.PushAsync(ask: false) : ShowPushAsync(null, elsewhere: false, vcs)), vcs.WhyNotRemote));
+        menu.Items.Add(Command(AppActions.Stash, () => ShowStash(vcs), vcs.WhyNotStash));
+        menu.Items.Add(Command(AppActions.Unstash, () => IdeErrors.Observe(ShowUnstashAsync(vcs))));
         Control[] acts = [.. menu.Items.OfType<Control>()];
-        (IReadOnlyList<BranchInfo> all, IReadOnlyList<string> remotes) = await session.Vcs.RecentBranchesAsync();
+        (IReadOnlyList<BranchInfo> all, IReadOnlyList<string> remotes) = await vcs.RecentBranchesAsync();
         ToolWindows.GitBranchesState favorites = gitView?.Log.Branches?.Favorites ?? branchFavorites;
         BranchMenus branches = new(this, all, remotes, favorites);
         MenuSearch.Attach(menu, typed => typed.Length == 0 ? [.. acts, .. branches.Whole()] : branches.Found(typed));
@@ -513,15 +522,16 @@ public partial class MainWindow
 
     /// <summary>Stash Changes: what is open saved first, then every change put away under the message given, the new
     /// files with them unless the person unticks them.</summary>
-    public NamePopup? ShowStash()
+    public NamePopup? ShowStash(VcsController? of = null)
     {
-        if ((session.Vcs.Repository is null ? session.Vcs.NoRepository : session.Vcs.WhyNotStash) is { } refused)
+        VcsController vcs = of ?? session.Vcs;
+        if ((vcs.Repository is null ? vcs.NoRepository : vcs.WhyNotStash) is { } refused)
         {
             status.Text = refused;
             return null;
         }
         NamePopup? popup = null;
-        popup = new(VcsWords.StashChangesTitle, string.Empty, async message => (await session.Vcs.StashAsync(message, popup!.Option?.IsChecked != false)).Problem,
+        popup = new(VcsWords.StashChangesTitle, string.Empty, async message => (await vcs.StashAsync(message, popup!.Option?.IsChecked != false)).Problem,
             option: (IncludeNewFiles, true));
         popups.Show(popup, _ => { });
         return popup;
@@ -619,11 +629,12 @@ public partial class MainWindow
 
     /// <summary>Unstash Changes: the stashes to pop, apply or drop (once the person agrees), or to look at beside the
     /// working tree.</summary>
-    public async Task<UnstashPopup?> ShowUnstashAsync()
+    public async Task<UnstashPopup?> ShowUnstashAsync(VcsController? of = null)
     {
-        if (session.Vcs.Repository is null)
+        VcsController vcs = of ?? session.Vcs;
+        if (vcs.Repository is null)
         {
-            status.Text = session.Vcs.NoRepository;
+            status.Text = vcs.NoRepository;
             return null;
         }
         using Working? reading = BeginWork(AppActions.Unstash, VcsWords.ReadingStashes);
@@ -631,8 +642,8 @@ public partial class MainWindow
         {
             return null;
         }
-        UnstashPopup popup = new(await session.Vcs.StashesAsync(), async (stash, pop) => (await session.Vcs.UnstashAsync(stash, pop)).Succeeded,
-            stash => DropStashAsync(stash), (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown), stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash)));
+        UnstashPopup popup = new(await vcs.StashesAsync(), async (stash, pop) => (await vcs.UnstashAsync(stash, pop)).Succeeded,
+            stash => DropStashAsync(stash, vcs), (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown), stash => ShowWorkingTreeDiff(WorkingTreeComparison.Of(stash), vcs));
         popup.Done += (_, _) =>
         {
             // Escape may have closed it while a pop ran, and another popup taken its place since.
@@ -651,9 +662,10 @@ public partial class MainWindow
         ShowQuickList(context, AppActions.VcsOperations, "Git", VcsWords.SearchGitActions, Refusals.NoVcsOperations);
 
     /// <summary>Create New Branch: from the head, checked out at once.</summary>
-    public void ShowNewBranch()
+    public void ShowNewBranch(VcsController? of = null)
     {
-        NamePopup popup = new(VcsWords.CreateNewBranch, string.Empty, async name => (await session.Vcs.NewBranchAsync(name)).Problem);
+        VcsController vcs = of ?? session.Vcs;
+        NamePopup popup = new(VcsWords.CreateNewBranch, string.Empty, async name => (await vcs.NewBranchAsync(name)).Problem);
         popups.Show(popup, _ => { });
     }
 
@@ -1084,18 +1096,21 @@ public partial class MainWindow
         Open(menu, editor);
     }
 
+    /// <summary>Shows the Commit window on <paramref name="vcs"/>'s changes, every file saved first so the window lists
+    /// what the editors show, and gives its message box the keys.</summary>
+    private void ShowCommitFor(VcsController vcs)
+    {
+        Editors.SaveAll();
+        ShowToolWindow(ToolWindowIds.Commit);
+        IdeErrors.Observe(vcs.RefreshAsync());
+        CommitView.FocusMessage();
+    }
+
     /// <summary>The version control actions over the folder's working tree, each needing a repository, and those on a
     /// file the file shown.</summary>
     private void AddVcsActions()
     {
-        Add(AppActions.Commit, ActionTitles.Commit, context =>
-        {
-            // Every file is saved before a commit, so the window lists what the editors show.
-            Editors.SaveAll();
-            ShowToolWindow(ToolWindowIds.Commit);
-            IdeErrors.Observe(session.Vcs.RefreshAsync());
-            CommitView.FocusMessage();
-        }, new("Git", 0, 0));
+        Add(AppActions.Commit, ActionTitles.Commit, context => ShowCommitFor(SelectedRepository), new("Git", 0, 0));
         // In the Commit window the commit is made and pushed; elsewhere the window is shown to write its message.
         Add(AppActions.CommitAndPush, ActionTitles.CommitAndPush, context =>
         {
