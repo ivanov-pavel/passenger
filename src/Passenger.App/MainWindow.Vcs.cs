@@ -22,8 +22,17 @@ public partial class MainWindow
     private DiffPanes? diffs;
     private VcsController? selectedRepository;
 
-    /// <summary>The repository the Commit and Git windows show: the one chosen in either, else the folder's own.</summary>
-    private VcsController SelectedRepository => selectedRepository is { } chosen && session.Repositories.Contains(chosen) ? chosen : session.Vcs;
+    /// <summary>The repository the Commit and Git windows show: the one chosen in the title bar, else the folder's own, else
+    /// the first repository the folder holds.</summary>
+    private VcsController SelectedRepository
+    {
+        get
+        {
+            IReadOnlyList<VcsController> repositories = session.Repositories;
+            return selectedRepository is { } chosen && repositories.Contains(chosen) ? chosen
+                : repositories.Count > 0 ? repositories[0] : session.Vcs;
+        }
+    }
 
     /// <summary>The Git tool window's log.</summary>
     public ToolWindows.GitLogView GitLog => GitWindow.Log;
@@ -141,8 +150,6 @@ public partial class MainWindow
         view.ResolveRequested += (_, _) => ShowConflicts();
         view.MergeRequested += (_, path) => IdeErrors.Observe(MergeAsync(path));
         view.StageRequested += (_, asked) => IdeErrors.Observe(StageFilesAsync(asked.Changes, asked.Stage));
-        view.RepositoryChosen += (_, repository) => FollowRepository(repository);
-        view.PushRequested += (_, repository) => IdeErrors.Observe(ShowPushAsync(null, elsewhere: false, repository));
         view.CommittedUnsigned += (_, _) => IdeErrors.Observe(AskCommitSigningAsync());
         view.Committed += (_, made) =>
         {
@@ -151,7 +158,6 @@ public partial class MainWindow
                 session.CommitMessages.Committed(repository.Root, made.Message);
             }
         };
-        view.ShowRepositories(session.Repositories);
         view.StashDiffRequested += (_, asked) => IdeErrors.Observe(ShowStashDiffAsync(asked.Stash, asked.File, view.Vcs));
         view.DropStash = stash => AskDropStashAsync(stash, view.Vcs);
         view.Confirm = (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown);
@@ -163,8 +169,6 @@ public partial class MainWindow
     private ToolWindows.GitView MakeGit()
     {
         ToolWindows.GitView view = gitView = new ToolWindows.GitView(SelectedRepository);
-        view.RepositoryChosen += (_, repository) => FollowRepository(repository);
-        view.PushRequested += (_, repository) => IdeErrors.Observe(ShowPushAsync(null, elsewhere: false, repository));
         view.DiffRequested += (_, chosen) => IdeErrors.Observe(ShowCommitDiffAsync(chosen.Commit, chosen.File, view.Vcs));
         view.CompareRequested += (_, chosen) => IdeErrors.Observe(CompareWithAsync(chosen.Local, chosen.Commit.Hash, chosen.Commit.Short, chosen.File.Path, of: view.Vcs));
         view.WorkingTreeDiffRequested += (_, chosen) => IdeErrors.Observe(CompareWithWorkingTreeAsync(chosen.Compared, chosen.File, view.Vcs));
@@ -186,12 +190,62 @@ public partial class MainWindow
         view.CherryPickRequested += (_, commit) => IdeErrors.Observe(CherryPickAsync(commit, view.Vcs));
         view.RevertRequested += (_, commit) => IdeErrors.Observe(RevertCommitAsync(commit, view.Vcs));
         view.LogActionItem = (log, id) => RowMenuItem(id, () => ToolContext(ToolWindowIds.Git, log));
-        view.ShowRepositories(session.Repositories);
         FollowBranches(view.Log.Branches!);
         return view;
     }
 
-    /// <summary>Shows this repository in both VCS windows after either's chooser chose it.</summary>
+    private void OnRepositoryClicked(object? sender, RoutedEventArgs e) => ShowRepositoryMenu();
+
+    /// <summary>The repository widget's choices, each by its name, branch and changes.</summary>
+    public IReadOnlyList<Words> RepositoryChoices => [.. session.Repositories.Select(RepositoryTitle)];
+
+    /// <summary>The repository widget's menu: each repository by its name, branch and changes, the chosen ticked, then
+    /// Update Project, Push and Fetch for the chosen one.</summary>
+    public ContextMenu ShowRepositoryMenu()
+    {
+        VcsController selected = SelectedRepository;
+        List<Control> items = [.. session.Repositories.Select(repository => (Control)ToolWindows.ListMenus.Item(
+            RepositoryTitle(repository), () => FollowRepository(repository), icon: repository == selected ? IconKeys.Check : null))];
+        if (items.Count > 0)
+        {
+            items.Add(new Separator());
+        }
+        items.Add(ToolWindows.ListMenus.Item(ActionTitles.UpdateProject, () => IdeErrors.Observe(selected.UpdateAsync()), selected.WhyNotRemote));
+        items.Add(ToolWindows.ListMenus.Item(ActionTitles.Push, () => IdeErrors.Observe(ShowPushAsync(null, elsewhere: false, selected)), selected.WhyNotRemote));
+        items.Add(ToolWindows.ListMenus.Item(ActionTitles.Fetch, () => IdeErrors.Observe(selected.FetchAsync()), selected.WhyNotRemote));
+        ContextMenu menu = new() { ItemsSource = items };
+        Open(menu, RepositoryButton);
+        return menu;
+    }
+
+    /// <summary>Shows the chosen repository's name, badge and tip in the title bar, hiding the widget while the folder
+    /// holds one repository alone.</summary>
+    private void ShowRepositoryChoice()
+    {
+        bool several = session.Repositories.Count > 1;
+        RepositoryButton.IsVisible = several;
+        if (!several)
+        {
+            return;
+        }
+        VcsController selected = SelectedRepository;
+        Words name = selected.Repository is { } tree ? Words.Verbatim(VcsController.NameOf(tree)) : ToolWindows.ToolWindowWords.NoRepositoryName;
+        RepositoryName[ShownWords.TextProperty] = name;
+        RepositoryBadgeText.Text = Initials(name.Shown);
+        RepositoryBadge.IsVisible = true;
+        RepositoryButton[ShownWords.TipProperty] = RepositoryTitle(selected);
+    }
+
+    /// <summary>A repository's words: its name, its branch, and how many files changed.</summary>
+    private static Words RepositoryTitle(VcsController repository)
+    {
+        Words name = repository.Repository is { } tree ? Words.Verbatim(VcsController.NameOf(tree)) : ToolWindows.ToolWindowWords.NoRepositoryName;
+        Words branch = repository.Branch is { } checkedOut ? Words.Verbatim(checkedOut) : ToolWindows.ToolWindowWords.Detached;
+        return repository.Changes.Count > 0 ? ToolWindows.ToolWindowWords.RepositoryChoiceCounted(name, branch, repository.Changes.Count)
+            : ToolWindows.ToolWindowWords.RepositoryChoice(name, branch);
+    }
+
+    /// <summary>Shows this repository in both VCS windows and the title bar's widget.</summary>
     private void FollowRepository(VcsController repository)
     {
         selectedRepository = repository;
@@ -203,6 +257,7 @@ public partial class MainWindow
         {
             git.Bind(repository);
         }
+        ShowRepositoryChoice();
     }
 
     /// <summary>A session's Git in the window: its Commit and Git windows, what it says in the status bar, the branch
@@ -248,8 +303,16 @@ public partial class MainWindow
         Explorer.ShowSubmodules(vcs.Submodules);
         ShowGitStatus();
         FollowConflicts();
-        commitView?.ShowRepositories(session.Repositories);
-        gitView?.ShowRepositories(session.Repositories);
+        VcsController selected = SelectedRepository;
+        if (commitView is { } commit && commit.Vcs != selected)
+        {
+            commit.Bind(selected);
+        }
+        if (gitView is { } git && git.Vcs != selected)
+        {
+            git.Bind(selected);
+        }
+        ShowRepositoryChoice();
     }
 
     /// <summary>What a working tree's branch is called where the window shows it (the toolbar's Git widget, the status bar):

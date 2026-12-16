@@ -28,18 +28,6 @@ public sealed class GitView : DockPanel
         vcs = git;
         Log = Take(new GitLogView(vcs));
         Shown = Log;
-        if (Log.Branches is { } branches)
-        {
-            branches.RepositoryChosen += (_, chosen) =>
-            {
-                if (chosen != vcs)
-                {
-                    Bind(chosen);
-                    RepositoryChosen?.Invoke(this, chosen);
-                }
-            };
-            branches.PushRepositoryRequested += (_, repository) => PushRequested?.Invoke(this, repository);
-        }
         Children.Add(body);
         tabs.Chosen += (_, view) => Show(view);
         Show(Log);
@@ -61,21 +49,8 @@ public sealed class GitView : DockPanel
     /// <summary>The repository whose log and branches the window shows.</summary>
     public VcsController Vcs => vcs;
 
-    /// <summary>The repository chooser, for a test to choose in.</summary>
-    public RepositoryChooser RepositoryChooser => Log.Branches!.RepositoryChooser;
-
     /// <summary>The tabs' titles, the Log's first.</summary>
     public IReadOnlyList<string> Titles => [ToolWindowWords.GitLogTab.Shown, .. histories.Select(h => h.Title.Shown)];
-
-    /// <summary>Another of the folder's repositories chosen to show the log and branches of.</summary>
-    public event EventHandler<VcsController>? RepositoryChosen;
-
-    /// <summary>Push… of a repository's choice in its menu, which the window asks of in its Push dialog.</summary>
-    public event EventHandler<VcsController>? PushRequested;
-
-    /// <summary>The choice of each repository the folder holds, shown while there are several: the one shown chosen, the
-    /// first where the one shown has no repository.</summary>
-    public void ShowRepositories(IReadOnlyList<VcsController> shown) => Log.Branches?.ShowRepositories(shown);
 
     /// <summary>The history open for this, if any.</summary>
     public GitLogView? HistoryOf(HistoryScope scope) => histories.FirstOrDefault(h => h.Scope is not null && h.Scope == scope).View as GitLogView;
