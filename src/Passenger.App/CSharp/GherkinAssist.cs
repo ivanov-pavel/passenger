@@ -47,7 +47,7 @@ internal sealed partial class GherkinAssist : LanguageAssist
 
     public override bool Typed(string text)
     {
-        if (context.Editors.Active is not { } shown || !IsFeature(shown))
+        if (context.File is not { } shown || !IsFeature(shown))
         {
             return false;
         }
@@ -79,14 +79,14 @@ internal sealed partial class GherkinAssist : LanguageAssist
 
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } shown || !IsFeature(shown) || Bdd is not { } bdd)
+        if (context.File is not { } shown || !IsFeature(shown) || Bdd is not { } bdd)
         {
             return false;
         }
         CancellationTokenSource cancel = completion.Asking();
         TextSnapshot asked = shown.Text.Snapshot;
         FeatureAnalysis? analysis = await bdd.AnalysisAsync(shown);
-        if (analysis is null || cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (analysis is null || cancel.IsCancellationRequested || context.File != shown || shown.Text.Snapshot != asked)
         {
             return true;
         }

@@ -68,7 +68,7 @@ internal sealed partial class CodeActions
     public async Task Refactor(ServerRefactoring refactoring, string id)
     {
         Words name = refactoring.Name;
-        if (context.Ask(name) is not { } lsp || context.Editors.Active is not { } document)
+        if (context.Ask(name) is not { } lsp || context.File is not { } document)
         {
             return;
         }
@@ -113,7 +113,7 @@ internal sealed partial class CodeActions
         using IDisposable held = BackgroundWork.Scope();
         try
         {
-            if (context.Ask(ActionTitles.OptimizeUsings) is not { } lsp || context.Editors.Active is not { } document)
+            if (context.Ask(ActionTitles.OptimizeUsings) is not { } lsp || context.File is not { } document)
             {
                 return;
             }
@@ -202,7 +202,7 @@ internal sealed partial class CodeActions
     /// and it is deleted only if the person says Delete Anyway.</summary>
     public async Task SafeDelete()
     {
-        if (context.Ask(SafeDeleting) is null || context.Editors.Active is not { } document)
+        if (context.Ask(SafeDeleting) is null || context.File is not { } document)
         {
             return;
         }

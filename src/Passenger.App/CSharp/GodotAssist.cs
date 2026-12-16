@@ -27,7 +27,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
     /// <summary>A '/' typed in a scene's res:// string opens its list of the project's files.</summary>
     public override bool Typed(string text)
     {
-        if (context.Editors.Active is not { } shown || !IsScene(shown))
+        if (context.File is not { } shown || !IsScene(shown))
         {
             return false;
         }
@@ -42,7 +42,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
     /// in its own folders left out), replacing the whole string.</summary>
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } shown || !IsScene(shown))
+        if (context.File is not { } shown || !IsScene(shown))
         {
             return false;
         }
@@ -57,7 +57,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
         IReadOnlyList<CompletionItem> files = await BackgroundWork.Run(() => (IReadOnlyList<CompletionItem>)[.. index.FilesUnder(folder)
             .Where(f => !PathNames.Same(f, shown.Path)).Select(f => GodotResPaths.Of(folder, f)).OfType<string>().Order(StringComparer.Ordinal)
             .Select(res => new CompletionItem { Label = res, Kind = CompletionItemKind.File, Detail = Path.GetExtension(res), FilterText = res, SortText = " " + res })]);
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked || files.Count == 0)
+        if (cancel.IsCancellationRequested || context.File != shown || shown.Text.Snapshot != asked || files.Count == 0)
         {
             return true;
         }
@@ -223,7 +223,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
     /// <summary>Rename on a node's name in a scene: its box, then the node renamed everywhere that names it.</summary>
     public override bool Rename(int caret)
     {
-        if (context.Editors.Active is not { } shown || !GodotFileKinds.IsText(shown.Path))
+        if (context.File is not { } shown || !GodotFileKinds.IsText(shown.Path))
         {
             return false;
         }
@@ -239,7 +239,7 @@ internal sealed class GodotAssist(AssistContext context, PopupPlacement popups, 
             context.Say(AssistWords.SceneRenamesNodes);
             return;
         }
-        if (context.Editors.Active != document || document.Text.Version != version)
+        if (context.File != document || document.Text.Version != version)
         {
             return;
         }

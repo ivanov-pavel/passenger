@@ -88,7 +88,7 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
     public async Task ServerUsagesAsync(int offset, bool inPopup)
     {
         int asked = offset;
-        if (context.Editors.Active is not { } shown)
+        if (context.File is not { } shown)
         {
             return;
         }

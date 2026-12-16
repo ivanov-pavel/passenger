@@ -124,7 +124,7 @@ internal sealed partial class CSharpAssist
         int line = asked.GetLineFromOffset(Math.Min(caret, asked.Length));
         int lineStart = asked.GetLineStart(line);
         if (!IndexerString.IsMatch(asked.GetText(lineStart, Math.Min(caret, asked.Length) - lineStart))
-            || context.Editors.Active is not { } document || await LocalizedAtAsync(lsp, document, caret, cancel) is not ({ Exact: true } read, { Kind: LocalizedKinds.Localizer }, { } set)
+            || context.File is not { } document || await LocalizedAtAsync(lsp, document, caret, cancel) is not ({ Exact: true } read, { Kind: LocalizedKinds.Localizer }, { } set)
             || lsp.Text.Snapshot != asked)
         {
             return null;

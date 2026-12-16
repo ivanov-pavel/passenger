@@ -27,7 +27,7 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
 
     public override bool Typed(string text)
     {
-        if (!IsGitAttributes(context.Editors.Active))
+        if (!IsGitAttributes(context.File))
         {
             return false;
         }
@@ -44,7 +44,7 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
 
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } shown || !IsGitAttributes(shown))
+        if (context.File is not { } shown || !IsGitAttributes(shown))
         {
             return false;
         }
@@ -77,7 +77,7 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
                 items.Add((Item(macro, CompletionItemKind.Property, AssistWords.FilesMacro.Shown, items.Count), AssistWords.MacroDefined(Words.Verbatim(macro))));
             }
         }
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (cancel.IsCancellationRequested || context.File != shown || shown.Text.Snapshot != asked)
         {
             return true;
         }

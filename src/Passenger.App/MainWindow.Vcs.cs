@@ -928,16 +928,29 @@ public partial class MainWindow
                 return true;
             };
         }
+        view.Left.GotFocus += (_, _) => assist.LeaveDiff();
         if (view.IsEditable && host.Shown.File is { } file && view.Right.Document == file.Text)
         {
             assist.HoverIn(view.Right, file, host is DiffWindow ? () => true : () => Editors.ActiveGroup.Diff == view, (host as DiffWindow)?.Assist);
+            // The file's side is the working file's own text: its menu and its commands work on the file, as its tab's do.
+            view.Right.ContextMenuRequested += (_, at) => ShowEditorMenu(view.Right, at);
             view.Right.ActionRequested += (_, action) =>
             {
                 view.Right.Focus();
                 Request(action);
             };
         }
+        else
+        {
+            view.Right.GotFocus += (_, _) => assist.LeaveDiff();
+        }
     }
+
+    /// <summary>The working file and its editor when <paramref name="editor"/> is an editable diff's right side: the open
+    /// file whose own text that side shows, whose actions there run in place of the diff tab's no file; null otherwise.</summary>
+    private static (OpenDocument File, CodeEditor Editor)? WorkingDiffSide(CodeEditor? editor) =>
+        editor is not null && editor.FindAncestorOfType<DiffView>(includeSelf: true) is { IsEditable: true, Right: var right, WorkingFile: { } file }
+        && ReferenceEquals(editor, right) && ReferenceEquals(editor.Document, file.Text) ? (file, editor) : null;
 
     /// <summary>Go to Declaration asked on a diff's side that is the working file, by its keys or gesture, whether or not
     /// the file is open in a tab: the file is shown at the diff's caret (Jump to Source), where it goes from, as from the

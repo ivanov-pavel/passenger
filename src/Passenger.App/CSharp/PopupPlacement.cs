@@ -161,6 +161,7 @@ internal sealed class PopupPlacement
     /// whole, over the tool windows around the editor (the window's <c>LineOverflow</c>); else moved in, hiding some of the line.</summary>
     public void Place(Control popup, Point at, bool above)
     {
+        FollowLayer();
         MainWindow? window = TopLevel.GetTopLevel(layer) as MainWindow;
         if (cards.Contains(popup) || (window is not null && popup.Parent == window.LineOverflow))
         {
@@ -191,6 +192,7 @@ internal sealed class PopupPlacement
     /// fits there whole, the line rising at most to the editor's top, rather than standing over the code above it.</summary>
     public void RoomUnder(Control popup, int start)
     {
+        FollowLayer();
         Passenger.Editor.CodeEditor editor = Editor;
         (popup as IHeldToEditor)?.Within(Math.Max(0, HeldIn(editor, layer).Width - RightEdge));
         (popup as IGivesWayInHeight)?.WithinHeight(double.PositiveInfinity);
@@ -768,14 +770,15 @@ internal sealed class PopupPlacement
     private readonly ConditionalWeakTable<Control, StrongBox<(double Y, Rect Room)>> lines = [];
 
     /// <summary>The popups go to the layer over the active editor's window, an editor window's when it has the active
-    /// group, since a popup is placed in its layer's coordinates and one window's cannot reach another's.</summary>
+    /// group or a diff window's own while its editable side is worked in, since a popup is placed in its layer's
+    /// coordinates and one window's cannot reach another's.</summary>
     public void FollowLayer()
     {
-        if (context.Editors.AssistLayer == layer)
+        if (context.Layer == layer)
         {
             return;
         }
-        layer = context.Editors.AssistLayer;
+        layer = context.Layer;
         foreach (Control popup in cards)
         {
             OnLayer(popup);
@@ -847,6 +850,7 @@ internal sealed class PopupPlacement
         {
             return false;
         }
+        FollowLayer();
         Open(popup, () => IdeErrors.Observe(Carried(what, () => done(null))));
         Place(popup, at, above);
         return true;

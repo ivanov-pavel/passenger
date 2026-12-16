@@ -49,14 +49,14 @@ internal sealed partial class XamlAssist : LanguageAssist
     public XamlFormatSettings XamlFormat { get; set; } = new();
 
     /// <summary>Enter between an attribute's empty quotes in a file of a project, where it may write a property element (<see cref="PropertyElementTyping"/>).</summary>
-    public override bool FormatsTyped(string typed) => typed == "\n" && context.Editors.Active?.Language == Passenger.Languages.Language.Xaml && context.XamlCurrent is not null
+    public override bool FormatsTyped(string typed) => typed == "\n" && context.File?.Language == Passenger.Languages.Language.Xaml && context.XamlCurrent is not null
         && Editor.Selections is { HasMultiple: false, Primary: { IsEmpty: true, Caret: int caret } } && PropertyElementTyping.Takes(Editor.Document.Snapshot, caret);
 
     /// <summary>The attribute Enter broke the line in between its empty quotes written as a property element where the file's
     /// types read it as a property's, joined to Enter's step of Undo, the caret inside it.</summary>
     public override void FormatLineBreak()
     {
-        if (context.Editors.Active is { } shown && shown.Language == Passenger.Languages.Language.Xaml && context.XamlOf(shown) is { } xaml
+        if (context.File is { } shown && shown.Language == Passenger.Languages.Language.Xaml && context.XamlOf(shown) is { } xaml
             && Editor.Selections is { HasMultiple: false, Primary: { IsEmpty: true, Caret: int caret } })
         {
             IdeErrors.Observe(PropertyElementAsync(Editor, shown, xaml, caret));
@@ -198,7 +198,7 @@ internal sealed partial class XamlAssist : LanguageAssist
 
     public override bool Rename(int caret)
     {
-        if (context.XamlCurrent is not { } xaml || context.Editors.Active is null)
+        if (context.XamlCurrent is not { } xaml || context.File is null)
         {
             return false;
         }
@@ -1214,7 +1214,7 @@ internal sealed partial class XamlAssist : LanguageAssist
 
         Task Refactored(CodeActions.XamlRefactoring refactoring)
         {
-            if (context.Editors.Active == document)
+            if (context.File == document)
             {
                 // Not awaited: its dialog waits for the person, which no screenshot or test should wait out.
                 IdeErrors.Observe(actions.RunXamlRefactoring(refactoring));

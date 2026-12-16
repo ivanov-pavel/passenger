@@ -74,8 +74,8 @@ public partial class MainWindow
         }
         ProjectSession current = session;
         // Taken before the map shows, as it may show among the editors.
-        OpenDocument? shown = Editors.Active;
-        int caret = Editors.CodeEditor.Selections.Primary.Caret;
+        OpenDocument? shown = context.File;
+        int caret = context.Editor.Selections.Primary.Caret;
         using Working? work = actions!.Work.Begin(AppActions.ShowDependencyMap, WindowWords.WaitingToLoadSolution);
         if (work is null)
         {

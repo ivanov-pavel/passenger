@@ -444,6 +444,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>The file the right side is a version of, which Jump to Source opens.</summary>
     public string? Source { get; init; }
 
+    /// <summary>The open file whose own text the editable right side is, which its edits change and which language help
+    /// answers for; null where its right side is a copy or a version of its own, read-only.</summary>
+    public Workspace.OpenDocument? WorkingFile { get; init; }
+
     /// <summary>Jump to Source asked for, by F4, the toolbar's button or its action.</summary>
     public event EventHandler? SourceRequested;
 

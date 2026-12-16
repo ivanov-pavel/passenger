@@ -1,6 +1,8 @@
 using Passenger.App.CSharp;
 using Passenger.App.ToolWindows;
+using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Lsp;
 using Passenger.Text;
 
@@ -31,17 +33,17 @@ public partial class MainWindow
             CollapseAll = () => Hierarchy.CollapseAll(),
         });
         // What the server finds at the caret, or why it found nothing, the status bar says as it answers.
-        actions!.Add(new IdeAction(AppActions.CallHierarchy, ActionTitles.CallHierarchy, ActionGroups.Ide, context => IdeErrors.Observe(ShowCallHierarchyAsync()))
+        actions!.Add(new IdeAction(AppActions.CallHierarchy, ActionTitles.CallHierarchy, ActionGroups.Ide, context => IdeErrors.Observe(ShowCallHierarchyAsync(where: context)))
         {
             WhyNot = NeedsCSharpServer,
             Menus = [new MenuPlace("Navigate", 2, 6)],
         });
-        actions.Add(new IdeAction(AppActions.TypeHierarchy, ActionTitles.TypeHierarchy, ActionGroups.Ide, context => IdeErrors.Observe(ShowTypeHierarchyAsync()))
+        actions.Add(new IdeAction(AppActions.TypeHierarchy, ActionTitles.TypeHierarchy, ActionGroups.Ide, context => IdeErrors.Observe(ShowTypeHierarchyAsync(where: context)))
         {
             WhyNot = NeedsCSharpServer,
             Menus = [new MenuPlace("Navigate", 2, 7)],
         });
-        actions.Add(new IdeAction(AppActions.InspectThis, ActionTitles.InspectThis, ActionGroups.Ide, context => IdeErrors.Observe(InspectThisAsync()))
+        actions.Add(new IdeAction(AppActions.InspectThis, ActionTitles.InspectThis, ActionGroups.Ide, context => IdeErrors.Observe(InspectThisAsync(context)))
         {
             WhyNot = NeedsCSharpServer,
             Menus = [new MenuPlace("Navigate", 2, 10)],
@@ -52,11 +54,11 @@ public partial class MainWindow
     /// <summary>Inspect This: what the symbol at the caret offers to inspect, at the caret (where its value comes from and goes,
     /// its callers and callees, its supertypes and subtypes), the one chosen shown in the Hierarchy window; null once offered,
     /// else why not.</summary>
-    public async Task<Words?> InspectThisAsync()
+    public async Task<Words?> InspectThisAsync(ActionContext? where = null)
     {
         // Held, so what comes next in the window finds the choices offered.
         using IDisposable held = BackgroundWork.Scope();
-        (Roslyn.Extension.Inspected? found, Words? why) = await InspectedAsync();
+        (Roslyn.Extension.Inspected? found, Words? why) = await InspectedAsync(where);
         if (found is not { Name: { } name })
         {
             return why;
@@ -65,10 +67,10 @@ public partial class MainWindow
         [
             (found.Value is not null, WindowWords.ValueOrigins, WindowWords.ValueOriginsOf(name), () => ShowValueFlowAsync(name, found.Value!, destinations: false)),
             (found.Value is not null, WindowWords.ValueDestinations, WindowWords.ValueDestinationsOf(name), () => ShowValueFlowAsync(name, found.Value!, destinations: true)),
-            (found.Calls, ToolWindows.ToolWindowWords.Callers, WindowWords.CallersOf(name), () => ShowCallHierarchyAsync()),
-            (found.Calls, ToolWindows.ToolWindowWords.Callees, WindowWords.CalleesOf(name), () => ShowCallHierarchyAsync(callees: true)),
-            (found.Types, ToolWindows.ToolWindowWords.Supertypes, WindowWords.SupertypesOf(name), () => ShowTypeHierarchyAsync()),
-            (found.Types, ToolWindows.ToolWindowWords.Subtypes, WindowWords.SubtypesOf(name), () => ShowTypeHierarchyAsync(subtypes: true)),
+            (found.Calls, ToolWindows.ToolWindowWords.Callers, WindowWords.CallersOf(name), () => ShowCallHierarchyAsync(where: where)),
+            (found.Calls, ToolWindows.ToolWindowWords.Callees, WindowWords.CalleesOf(name), () => ShowCallHierarchyAsync(callees: true, where: where)),
+            (found.Types, ToolWindows.ToolWindowWords.Supertypes, WindowWords.SupertypesOf(name), () => ShowTypeHierarchyAsync(where: where)),
+            (found.Types, ToolWindows.ToolWindowWords.Subtypes, WindowWords.SubtypesOf(name), () => ShowTypeHierarchyAsync(subtypes: true, where: where)),
         ];
         List<Choice> choices = [.. offers.Where(o => o.Offered).Select(o => new Choice(o.Title, o.Detail, o.Show))];
         if (choices.Count == 0)
@@ -80,14 +82,16 @@ public partial class MainWindow
     }
 
     /// <summary>What the extension finds to inspect at the caret, or why nothing, said in the status bar.</summary>
-    private async Task<(Roslyn.Extension.Inspected? Found, Words? Why)> InspectedAsync()
+    private async Task<(Roslyn.Extension.Inspected? Found, Words? Why)> InspectedAsync(ActionContext? where = null)
     {
         Words what = ActionTitles.InspectThis.TrimmedEnd('…');
         if (session.CSharp is not { } csharp)
         {
             return (null, Said(session.WhyNoCSharp));
         }
-        if (Editors.Active is not { } active || (csharp.For(active) is null && !GeneratedCode.IsCopy(active.Path)))
+        OpenDocument? active = where?.File ?? Editors.Active;
+        CodeEditor editor = where?.Editor ?? Editors.CodeEditor;
+        if (active is null || (csharp.For(active) is null && !GeneratedCode.IsCopy(active.Path)))
         {
             return (null, Said(Refusals.NothingToInspect(null)));
         }
@@ -99,12 +103,12 @@ public partial class MainWindow
         try
         {
             (LspDocument? lsp, Words? refused) = features is null ? await csharp.Generated.AskableAsync(active) : (features.Lsp, null);
-            if (lsp is null || Editors.Active != active)
+            if (lsp is null || (where is null ? Editors.Active != active : where.File != active))
             {
                 return (null, Said(refused ?? Refusals.NothingToInspect(null)));
             }
             Roslyn.Extension.Inspected found = await lsp.ExtensionAsync<Roslyn.Extension.Inspected>(Roslyn.Extension.Handlers.InspectAt,
-                new Roslyn.Extension.Caret(lsp.PlaceOf(Editors.CodeEditor.Selections.Primary.Caret)));
+                new Roslyn.Extension.Caret(lsp.PlaceOf(editor.Selections.Primary.Caret)));
             return found.Name is null ? (null, Said(Refusals.NothingToInspect(null))) : (found, null);
         }
         catch (LanguageServerFailed failed)
@@ -164,9 +168,9 @@ public partial class MainWindow
 
     /// <summary>Call Hierarchy: who calls the symbol at the caret, and whom it calls (first with <paramref name="callees"/>);
     /// null when shown, else why not.</summary>
-    public async Task<Words?> ShowCallHierarchyAsync(bool callees = false)
+    public async Task<Words?> ShowCallHierarchyAsync(bool callees = false, ActionContext? where = null)
     {
-        (HierarchyNode? top, Words? why) = await Prepare(ActionTitles.CallHierarchy, WindowWords.NoCallableAtCaret, (lsp, offset) => lsp.PrepareCallHierarchyAsync(offset));
+        (HierarchyNode? top, Words? why) = await Prepare(ActionTitles.CallHierarchy, WindowWords.NoCallableAtCaret, (lsp, offset) => lsp.PrepareCallHierarchyAsync(offset), where);
         if (top is null)
         {
             return why;
@@ -180,9 +184,9 @@ public partial class MainWindow
 
     /// <summary>Type Hierarchy: the type at the caret's base types and interfaces, and the types that derive from it, first
     /// with <paramref name="subtypes"/> or where it has no base but object (an interface, a class deriving from nothing).</summary>
-    public async Task<Words?> ShowTypeHierarchyAsync(bool subtypes = false)
+    public async Task<Words?> ShowTypeHierarchyAsync(bool subtypes = false, ActionContext? where = null)
     {
-        (HierarchyNode? top, Words? why) = await Prepare(ActionTitles.TypeHierarchy, WindowWords.NoTypeAtCaret, (lsp, offset) => lsp.PrepareTypeHierarchyAsync(offset));
+        (HierarchyNode? top, Words? why) = await Prepare(ActionTitles.TypeHierarchy, WindowWords.NoTypeAtCaret, (lsp, offset) => lsp.PrepareTypeHierarchyAsync(offset), where);
         if (top is null)
         {
             return why;
@@ -213,13 +217,15 @@ public partial class MainWindow
 
     /// <summary>The symbol at the caret as a hierarchy's root, in a file of the server's or a generator's code copied, or
     /// why there is none, said in the status bar: no server, nothing there, the server not ready, or its failure.</summary>
-    private async Task<(HierarchyNode? Top, Words? Why)> Prepare(Words what, Words none, Func<LspDocument, int, Task<HierarchyItem?>> prepare)
+    private async Task<(HierarchyNode? Top, Words? Why)> Prepare(Words what, Words none, Func<LspDocument, int, Task<HierarchyItem?>> prepare, ActionContext? where)
     {
         if (session.CSharp is not { } csharp)
         {
             return (null, Said(session.WhyNoCSharp));
         }
-        if (Editors.Active is not { } active || (csharp.For(active) is null && !GeneratedCode.IsCopy(active.Path)))
+        OpenDocument? active = where?.File ?? Editors.Active;
+        CodeEditor editor = where?.Editor ?? Editors.CodeEditor;
+        if (active is null || (csharp.For(active) is null && !GeneratedCode.IsCopy(active.Path)))
         {
             return (null, Said(none));
         }
@@ -231,11 +237,11 @@ public partial class MainWindow
         try
         {
             (LspDocument? lsp, Words? refused) = features is null ? await csharp.Generated.AskableAsync(active) : (features.Lsp, null);
-            if (lsp is null || Editors.Active != active)
+            if (lsp is null || (where is null ? Editors.Active != active : where.File != active))
             {
                 return (null, Said(refused ?? none));
             }
-            return await prepare(lsp, Editors.CodeEditor.Selections.Primary.Caret) is { } item ? ((await NodesAsync([(item, item.SelectionRange)]))[0], null) : (null, Said(none));
+            return await prepare(lsp, editor.Selections.Primary.Caret) is { } item ? ((await NodesAsync([(item, item.SelectionRange)]))[0], null) : (null, Said(none));
         }
         catch (LanguageServerFailed failed)
         {

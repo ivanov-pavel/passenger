@@ -33,7 +33,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
 
     public override bool Typed(string text)
     {
-        if (!IsEditorConfig(context.Editors.Active))
+        if (!IsEditorConfig(context.File))
         {
             return false;
         }
@@ -57,7 +57,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
 
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } shown || !IsEditorConfig(shown))
+        if (context.File is not { } shown || !IsEditorConfig(shown))
         {
             return false;
         }
@@ -74,7 +74,7 @@ internal sealed class EditorConfigAssist(AssistContext context, CodeCompletion c
             SpotKind.Value => ValueItems(known, spot),
             _ => [],
         };
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (cancel.IsCancellationRequested || context.File != shown || shown.Text.Snapshot != asked)
         {
             return true;
         }

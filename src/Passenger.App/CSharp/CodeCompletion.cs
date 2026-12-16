@@ -1220,7 +1220,7 @@ internal sealed partial class CodeCompletion
                 await Task.Delay(TimeSpan.FromMilliseconds(120), cancel.Token);
             }
             CompletionItem item = row.Item;
-            if (item.Data is not null && item.Documentation is null && lsp is not null && context.Editors.Active is { } shown)
+            if (item.Data is not null && item.Documentation is null && lsp is not null && context.File is { } shown)
             {
                 await context.AnsweredAsync(shown, lsp, (served, asking) => served.ResolveAsync(item, asking), resolved => Describe(row, resolved ?? item, cancel), cancel.Token);
             }
@@ -1248,7 +1248,7 @@ internal sealed partial class CodeCompletion
             return;
         }
         itemCard.Clear();
-        Languages.Language? shownIn = context.Editors.Active is { } active && active.Text == Editor.Document ? active.Language : null;
+        Languages.Language? shownIn = context.File is { } active && active.Text == Editor.Document ? active.Language : null;
         bool overloads = item.Overloads is { Count: > 1 };
         if (overloads)
         {

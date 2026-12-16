@@ -187,7 +187,7 @@ internal sealed partial class CodeActions
     /// now; null, said in the status bar, when the server cannot be asked.</summary>
     private async Task<(T? Found, OpenDocument? Document, FollowedCaret? Caret)> DescribeAsync<T>(Words name, string handler) where T : class
     {
-        if (context.Ask(name) is not { } lsp || context.Editors.Active is not { } document)
+        if (context.Ask(name) is not { } lsp || context.File is not { } document)
         {
             return (null, null, null);
         }

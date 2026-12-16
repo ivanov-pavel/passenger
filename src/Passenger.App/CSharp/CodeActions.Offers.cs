@@ -91,7 +91,7 @@ internal sealed partial class CodeActions
     /// stands for.</summary>
     public Task ShowFixes(string id, Func<CodeAction, bool>? only = null, Words? title = null, IReadOnlyList<OwnRefactoring>? refactorings = null, Words? none = null)
     {
-        OpenDocument? file = context.Editors.Active;
+        OpenDocument? file = context.File;
         ListAsked asked = new(id, file, file is null ? default : Editor.Selections.Primary, file?.Text.Snapshot);
         if (listAsked is var (same, waited) && same == asked)
         {
@@ -146,7 +146,7 @@ internal sealed partial class CodeActions
     private async Task<bool> ListedAsync(string id, Func<CodeAction, bool>? only, Words? title, IReadOnlyList<OwnRefactoring>? refactorings, Words? none,
         (Point At, Action Closed)? clicked)
     {
-        if (context.Editors.Active is not { } file)
+        if (context.File is not { } file)
         {
             return false;
         }
@@ -157,7 +157,7 @@ internal sealed partial class CodeActions
         try
         {
             if (await OffersAsync(new OffersAsked(file, at) { Action = id, Only = only, Title = title, None = none, Refactorings = refactorings ?? [], Cancel = asking.Token }) is not { } offers
-                || context.Editors.Active != file)
+                || context.File != file)
             {
                 return false;
             }
@@ -169,9 +169,9 @@ internal sealed partial class CodeActions
             // Nothing to show yet: the list opens on the first part that offers anything.
             offers = await offers.ThroughAsync(static listed => listed.Count > 0);
             (IReadOnlyList<Offer> listed, Task<Joining>? later) = (offers.Listed, offers.Later);
-            if (listed.Count == 0 || context.Editors.Active != file)
+            if (listed.Count == 0 || context.File != file)
             {
-                if (context.Editors.Active == file)
+                if (context.File == file)
                 {
                     context.Say(offers.None);
                 }

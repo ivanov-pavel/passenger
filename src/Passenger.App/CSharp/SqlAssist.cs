@@ -32,7 +32,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
 
     public override bool Typed(string text)
     {
-        if (context.Editors.Active is not { } typed || !Owns(typed))
+        if (context.File is not { } typed || !Owns(typed))
         {
             return false;
         }
@@ -57,7 +57,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
 
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } shown || !Owns(shown))
+        if (context.File is not { } shown || !Owns(shown))
         {
             return false;
         }
@@ -65,7 +65,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         TextSnapshot asked = shown.Text.Snapshot;
         (DatabaseKind Kind, Task<SqlCatalog?> Catalog)? live = Live?.Invoke(shown);
         SqlCatalog? catalog = live is { } known ? await known.Catalog : null;
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (cancel.IsCancellationRequested || context.File != shown || shown.Text.Snapshot != asked)
         {
             return true;
         }
@@ -115,7 +115,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
     {
         TextSnapshot text = context.Editor.Document.Snapshot;
         int end = context.Caret;
-        if (context.Editors.Active is { } shown && IsRedis(shown))
+        if (context.File is { } shown && IsRedis(shown))
         {
             (int from, string read) = Around(shown, end, null);
             end = from + RedisCommands.WordAt(read, end - from).End;

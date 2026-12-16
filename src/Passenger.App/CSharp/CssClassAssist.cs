@@ -28,7 +28,7 @@ internal sealed partial class CssClassAssist(AssistContext context, PopupPlaceme
 
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } shown || Razor(shown) is not { } razor || context.Current?.Lsp is not { } lsp
+        if (context.File is not { } shown || Razor(shown) is not { } razor || context.Current?.Lsp is not { } lsp
             || context.Stylesheets?.Invoke() is not { } stylesheets || ClassAt(shown.Text.Snapshot, context.Caret, razor) is null)
         {
             return false;

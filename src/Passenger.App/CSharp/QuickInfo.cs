@@ -193,7 +193,7 @@ internal sealed class QuickInfo
             int start = Math.Clamp(marker.Range.Start, line.Start, line.End);
             words.AddText(marker.ToldAt(line.Line + 1, start - line.Start + 1));
         }
-        if (context.Editors.Active is { } shown)
+        if (context.File is { } shown)
         {
             await context.Languages.HoverAsync(words, shown, offset, cancel);
         }
@@ -289,7 +289,7 @@ internal sealed class QuickInfo
         {
             try
             {
-                if ((over is null ? context.Editors.Active : over.File) is { } shown)
+                if ((over is null ? context.File : over.File) is { } shown)
                 {
                     if (over is null && shown.Language == Languages.Language.CSharp)
                     {
@@ -387,7 +387,7 @@ internal sealed class QuickInfo
     /// other problems; null where nothing could be asked.</summary>
     private async Task<Offers?> OfferedAsync(int offset, CancellationToken cancel)
     {
-        if (Actions is not { } actions || context.Editors.Active is not { OfNoFile: false } file)
+        if (Actions is not { } actions || context.File is not { OfNoFile: false } file)
         {
             return null;
         }
@@ -441,7 +441,7 @@ internal sealed class QuickInfo
         }
 
         bool Current() => !cancel.IsCancellationRequested && file.Text.Snapshot == snapshot
-            && (over?.File ?? context.Editors.Active) == file;
+            && (over?.File ?? context.File) == file;
     }
 
     /// <summary>The card shown, its words told to a screen reader.</summary>
@@ -450,7 +450,7 @@ internal sealed class QuickInfo
     private void OpenDeclaration(string name, string key)
     {
         if (hoverCard.IsVisible && declarationOrigin is { } origin
-            && context.Editors.Active == origin.File && origin.File.Text.Snapshot == origin.Text)
+            && context.File == origin.File && origin.File.Text.Snapshot == origin.Text)
         {
             Hide();
             IdeErrors.Observe(context.Languages.CSharp.OpenHoverDeclarationAsync(origin.File, origin.Text, origin.Offset, name, key));

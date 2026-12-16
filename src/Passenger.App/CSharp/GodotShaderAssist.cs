@@ -32,7 +32,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
     /// <summary>A name's first letter, or a mode list's, a hint list's or an include path's mark, opens the list.</summary>
     public override bool Typed(string text)
     {
-        if (context.Editors.Active is not { } shown)
+        if (context.File is not { } shown)
         {
             return false;
         }
@@ -60,7 +60,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
 
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } shown)
+        if (context.File is not { } shown)
         {
             return false;
         }
@@ -94,7 +94,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         {
             items = Items(table, shader, spot, at);
         }
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (cancel.IsCancellationRequested || context.File != shown || shown.Text.Snapshot != asked)
         {
             return true;
         }
@@ -229,7 +229,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         TextSnapshot text = context.Editor.Document.Snapshot;
         int caret = context.Caret;
         int end = caret;
-        if (IsShader(context.Editors.Active) && GodotShaderCode.Read(text.ToString()).Includes.FirstOrDefault(i => i.Start <= caret && caret <= i.End) is { } include)
+        if (IsShader(context.File) && GodotShaderCode.Read(text.ToString()).Includes.FirstOrDefault(i => i.Start <= caret && caret <= i.End) is { } include)
         {
             end = include.End;
         }
@@ -338,7 +338,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
 
     public override async Task<bool> UsagesAsync(int offset, bool inPopup)
     {
-        if (context.Editors.Active is not { } shown || !IsShader(shown))
+        if (context.File is not { } shown || !IsShader(shown))
         {
             return false;
         }

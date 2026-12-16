@@ -52,11 +52,11 @@ public partial class MainWindow
     /// <summary>Paste from History: the texts copied, newest first (the clipboard's own first where another program put it
     /// there), each by its first line in the code's look, in a popup narrowed as words are typed; the one chosen is pasted at the carets of
     /// the editor shown as it opened, as Paste pastes, and goes on the clipboard.</summary>
-    public async Task<ChoicePopup> ShowPasteHistoryAsync()
+    public async Task<ChoicePopup> ShowPasteHistoryAsync(CodeEditor? at = null)
     {
         // The clipboard's read is the action's work until its popup shows, which an agent's ide_action hears.
         using Working reading = actions!.Work.Unseen(AppActions.PasteFromHistory);
-        CodeEditor editor = Editors.CodeEditor;
+        CodeEditor editor = at ?? Editors.CodeEditor;
         if (await ClipboardText.ReadAsync(this) is { Length: > 0 } now && !copied.Any(c => c.Text == now))
         {
             Remember(new CopiedText(now, WholeLines: false));
@@ -74,6 +74,6 @@ public partial class MainWindow
 
     /// <summary>Copy Reference: the symbol at the caret named whole where C# names one there, else the file's path and the
     /// caret's line (<see cref="CSharp.CodeAssist.ReferenceAsync"/>), put on the clipboard.</summary>
-    private async Task CopyReferenceAsync() =>
-        await CopyAsync(await Assist.ReferenceAsync(Editors.Active!, Editors.CodeEditor.Selections.Primary.Caret, session.Folder));
+    private async Task CopyReferenceAsync(ActionContext context) =>
+        await CopyAsync(await Assist.ReferenceAsync(context.File!, context.Editor.Selections.Primary.Caret, session.Folder));
 }

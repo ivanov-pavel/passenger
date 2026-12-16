@@ -350,13 +350,20 @@ public static class WorkspaceEdits
         return snapshot.Apply([.. Convert(snapshot, edits, eol, FileIndent.Of(path, text)).OrderBy(e => e.Start)]).ToString();
     }
 
-    /// <summary>Edits in an open file's text as it is now: through the active editor when it is the file shown there, so
-    /// its carets follow as typing's would, else to the document, one undo step.</summary>
+    /// <summary>Edits in an open file's text as it is now: through the active editor when it is the file shown there, or
+    /// an editable diff's right side showing the file, so its carets follow as typing's would, else to the document, one
+    /// undo step.</summary>
     public static void ApplyTo(EditorArea editors, OpenDocument open, IReadOnlyList<TextEdit> edits)
     {
         if (open == editors.Active)
         {
             editors.CodeEditor.ApplyEdits(edits);
+            return;
+        }
+        if (editors.ActiveGroup.Diff is { IsEditable: true, Right: { } side, WorkingFile: { } working } && ReferenceEquals(working, open)
+            && ReferenceEquals(side.Document, open.Text))
+        {
+            side.ApplyEdits(edits);
             return;
         }
         SelectionSet carets = open.Selections;
