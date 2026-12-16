@@ -172,11 +172,10 @@ public partial class MainWindow
         return same is not null && PathNames.Within(same, worktree) && (File.Exists(same) || Directory.Exists(same)) ? same : worktree;
     }
 
-<<<<<<< HEAD
     /// <summary>Remove Worktree… (<see cref="BeginRemovalAsync"/>) to its end: whether it was agreed to.</summary>
-    public async Task<bool> RemoveWorktreeAsync(WorktreeInfo worktree)
+    public async Task<bool> RemoveWorktreeAsync(WorktreeInfo worktree, VcsController? of = null)
     {
-        if (await BeginRemovalAsync(worktree) is not { } removal)
+        if (await BeginRemovalAsync(worktree, of) is not { } removal)
         {
             return false;
         }
@@ -187,24 +186,14 @@ public partial class MainWindow
     /// <summary>A removal the person agreed to, done once the worktree has gone or stayed.</summary>
     private sealed record Removal(Task Ended);
 
-    /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule
+    /// <summary>Remove Worktree: in the branches panel, and Delete in Open Worktree:: refused, said, by the one rule
     /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>), before
     /// the question and once it is answered; else, the person agreeing, told what goes to the Trash with its folder (its
     /// changes no commit holds, the files git ignores there), its removal begun
     /// (<see cref="VcsController.RemoveWorktreeAsync"/>). That, or null where they did not agree.</summary>
-    private async Task<Removal?> BeginRemovalAsync(WorktreeInfo worktree)
-    {
-        VcsController vcs = session.Vcs;
-=======
-    /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule
-    /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>) or while
-    /// another removal is under way, before the question and once it is answered; else, the person agreeing, told what goes
-    /// to the Trash with its folder (its changes no commit holds, the files git ignores there), the folder moved there and
-    /// the worktree forgotten by git (<see cref="VcsController.RemoveWorktreeAsync"/>). Whether it went.</summary>
-    public async Task<bool> RemoveWorktreeAsync(WorktreeInfo worktree, VcsController? of = null)
+    private async Task<Removal?> BeginRemovalAsync(WorktreeInfo worktree, VcsController? of = null)
     {
         VcsController vcs = of ?? session.Vcs;
->>>>>>> 22e03cc (Show the Git log of the chosen repository and use a repository drop-down)
         if (Refused())
         {
             return null;
