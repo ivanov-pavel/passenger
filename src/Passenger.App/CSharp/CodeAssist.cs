@@ -112,6 +112,11 @@ public sealed class CodeAssist
         // Every editor a split makes is wired the same; what it asks is answered for the active one, which it is.
         editors.ForEachEditor(editor =>
         {
+            editor.GotFocus += (_, _) =>
+            {
+                context.FollowDiff(null);
+                popups.FollowLayer();
+            };
             editor.Hovered += (_, e) =>
             {
                 // A value's card in use (its keys, its menu, a value being typed) stays over what else the pointer rests on.
@@ -232,9 +237,16 @@ public sealed class CodeAssist
     /// <summary>A diff's side that is an open file's own text answers the pointer resting on it as the file's editor does,
     /// with the card of what is there and, under Go to Declaration's held gesture, what it would go from underlined, while
     /// <paramref name="worked"/> says its diff is the one worked in; on <paramref name="layer"/>, over the diff's own window,
-    /// else over the editors. A side of another version is never given: no language server has read it.</summary>
+    /// else over the editors. An action asked there (its menu or keys) works on the file and this editor, whose edits are
+    /// the file's own. A side of another version is never given: no language server has read it.</summary>
     public void HoverIn(CodeEditor side, OpenDocument file, Func<bool> worked, Canvas? layer)
     {
+        context.WorkIn(side, file, worked, layer);
+        side.GotFocus += (_, _) =>
+        {
+            context.FollowDiff(side);
+            popups.FollowLayer();
+        };
         side.ClickReach = (action, offset, cancel) => worked() && action == AppActions.GoToDeclaration && ReferenceEquals(side.Document, file.Text)
             ? DeclaredFromAsync(file, side, offset, cancel) : NoReach;
         side.Hovered += (_, e) =>
@@ -246,7 +258,28 @@ public sealed class CodeAssist
         };
         side.HoverEnded += (_, _) => quickInfo.PointerLeft();
         side.Typed += (_, _) => quickInfo.LetGo(side, null);
-        side.DetachedFromVisualTree += (_, _) => quickInfo.LetGo(side, layer);
+        side.DetachedFromVisualTree += (_, _) =>
+        {
+            context.ForgetDiff(side);
+            quickInfo.LetGo(side, layer);
+            popups.FollowLayer();
+        };
+    }
+
+    /// <summary>A diff's side that is not the editable working file took the keys: the assistance follows the editors
+    /// again, so no action from it reaches a working file.</summary>
+    public void LeaveDiff()
+    {
+        context.FollowDiff(null);
+        popups.FollowLayer();
+    }
+
+    /// <summary>Directs the assistance to what an action's context names, whenever its keys are asked for or a menu opens
+    /// there (an editable diff side among them), so the action works on that file and editor.</summary>
+    public void Follow(ActionContext context)
+    {
+        this.context.Follow(context);
+        popups.FollowLayer();
     }
 
     /// <summary>An editor of the window's own that no language server reads (Compiled Code's) answers the pointer resting on
@@ -522,7 +555,7 @@ public sealed class CodeAssist
     /// under its file and line, in a card at the caret.</summary>
     public Task QuickImplementationsAsync(Words title) => quickInfo.PeekAsync(title, Refusals.NothingImplements, async (card, cancel) =>
     {
-        if (context.Editors.Active is not { } file || context.ServerOf(file)?.Lsp is not { } lsp)
+        if (context.File is not { } file || context.ServerOf(file)?.Lsp is not { } lsp)
         {
             return;
         }
@@ -582,7 +615,7 @@ public sealed class CodeAssist
     /// <summary>Expression Type Info: the type of the expression at the caret, as C# writes it there, in a card.</summary>
     public Task ExpressionTypeAsync(Words title) => quickInfo.PeekAsync(title, Refusals.NoExpressionType, async (card, cancel) =>
     {
-        if (context.Editors.Active is { } file && file.Language == Passenger.Languages.Language.CSharp && context.ServerOf(file)?.Lsp is { } lsp
+        if (context.File is { } file && file.Language == Passenger.Languages.Language.CSharp && context.ServerOf(file)?.Lsp is { } lsp
             && (await lsp.ExtensionAsync<Roslyn.Extension.ExpressionTyped>(Roslyn.Extension.Handlers.ExpressionType, new Roslyn.Extension.Caret(lsp.PlaceOf(context.Caret)), cancel)).Type is { } type)
         {
             card.AddCode(type, Passenger.Languages.Language.CSharp);
@@ -1130,7 +1163,7 @@ public sealed class CodeAssist
     /// the file's language declares somewhere (<see cref="LanguageAssists.DeclaresAsync"/>), else a link there, which it
     /// follows; null where it goes nowhere, or the pointer moved on before the language answered.</summary>
     private Task<TextRange?> DeclaredFromAsync(int offset, CancellationToken cancel) =>
-        context.Editors.Active is { } shown && ReferenceEquals(shown.Text, Editor.Document) ? DeclaredFromAsync(shown, Editor, offset, cancel) : NoReach;
+        context.File is { } shown && ReferenceEquals(shown.Text, Editor.Document) ? DeclaredFromAsync(shown, Editor, offset, cancel) : NoReach;
 
     /// <summary>What Go to Declaration would go from at an offset of an open file, as an editor showing its text draws it.</summary>
     private async Task<TextRange?> DeclaredFromAsync(OpenDocument shown, CodeEditor editor, int offset, CancellationToken cancel)
@@ -1142,7 +1175,7 @@ public sealed class CodeAssist
     /// <summary>Order Script's Parts on the GDScript shown, as one command of Undo, said in the status bar.</summary>
     private async Task OrderScriptParts()
     {
-        if (context.Editors.Active is { } document)
+        if (context.File is { } document)
         {
             using (Passenger.Core.BackgroundWork.Scope())
             {

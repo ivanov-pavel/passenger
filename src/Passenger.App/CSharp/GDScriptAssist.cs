@@ -29,7 +29,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
 
     public override bool Typed(string text)
     {
-        if (context.Editors.Active is not { } shown || !Answers(shown))
+        if (context.File is not { } shown || !Answers(shown))
         {
             return false;
         }
@@ -371,7 +371,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
 
     public override async Task<bool> DefinitionAsync(int offset)
     {
-        if (context.Editors.Active is not { } shown || !Answers(shown))
+        if (context.File is not { } shown || !Answers(shown))
         {
             return false;
         }
@@ -386,7 +386,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
             AskGodot(shown);
             context.Say(Refusals.NoDeclaration);
         }
-        else if (context.Editors.Active == shown)
+        else if (context.File == shown)
         {
             navigation.Go(declared, offset);
         }
@@ -397,7 +397,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
     /// beside them; Godot's server's for any other name where it serves.</summary>
     public override async Task<bool> UsagesAsync(int offset, bool inPopup)
     {
-        if (context.Editors.Active is not { } shown || !Answers(shown))
+        if (context.File is not { } shown || !Answers(shown))
         {
             return false;
         }
@@ -425,7 +425,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
     /// <summary>Rename at the caret of a script, by Passenger's reading first (<see cref="CodeActions.ShowGDScriptRename"/>).</summary>
     public override bool Rename(int caret)
     {
-        if (context.Editors.Active is not { } shown || !Answers(shown))
+        if (context.File is not { } shown || !Answers(shown))
         {
             return false;
         }

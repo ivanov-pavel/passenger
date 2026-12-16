@@ -19,12 +19,12 @@ internal sealed partial class CodeCompletion
     /// where it leaves the caret.</summary>
     public void ShowSurround()
     {
-        if (context.Editors.Active is { } markup && XamlService.IsXaml(markup.Path))
+        if (context.File is { } markup && XamlService.IsXaml(markup.Path))
         {
             ShowXamlSurround(markup);
             return;
         }
-        if (context.Editors.Active is not { Syntax: { } parser } document)
+        if (context.File is not { Syntax: { } parser } document)
         {
             return;
         }
@@ -115,7 +115,7 @@ internal sealed partial class CodeCompletion
     /// step.</summary>
     public void CompleteStatement()
     {
-        if (context.Editors.Active?.Syntax is not { } parser)
+        if (context.File?.Syntax is not { } parser)
         {
             return;
         }

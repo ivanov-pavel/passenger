@@ -25,7 +25,7 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
     public DiffView ForFile(string name, FileDiff diff, TextDocument mine, OpenDocument? open, (Words Left, Words Right) titles,
         string leftPath, string rightPath, MergeSide? noFile = null)
     {
-        DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath };
+        DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath, WorkingFile = open };
         view.HighlightingChanged += (_, way) => keep(way);
         Colour(view, [(view.Left, leftPath, null), (view.Right, rightPath, open)]);
         takeSettings(view.Left);

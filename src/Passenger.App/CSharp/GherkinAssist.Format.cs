@@ -72,7 +72,7 @@ internal sealed partial class GherkinAssist
         }
         document.Text.Changed += (_, e) =>
         {
-            if (e.Reason != ChangeReason.Edit || context.Editors.Active != document || e.Edits is not [{ Length: 0, Text: var put } edit]
+            if (e.Reason != ChangeReason.Edit || context.File != document || e.Edits is not [{ Length: 0, Text: var put } edit]
                 || !put.Contains('\n', StringComparison.Ordinal) || put.Trim().Length > 0)
             {
                 return;
@@ -83,7 +83,7 @@ internal sealed partial class GherkinAssist
             {
                 UiThread.Post(() =>
                 {
-                    if (context.Editors.Active == document)
+                    if (context.File == document)
                     {
                         AlignTable(document, row, keepCaret: false);
                     }
@@ -125,7 +125,7 @@ internal sealed partial class GherkinAssist
         int bars = before.GetText(before.GetLineStart(line), caret - before.GetLineStart(line)).Count(c => c == '|');
         await ReformatAsync(document, table, AssistWords.AligningTable);
         // The caret stays after the bar it was after, wherever the bars moved.
-        if (context.Editors.Active == document)
+        if (context.File == document)
         {
             TextSnapshot after = document.Text.Snapshot;
             string written = after.GetLineText(line);

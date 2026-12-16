@@ -31,16 +31,28 @@ public partial class MainWindow
     /// breakpoints, Local History and Git.</summary>
     private void ShowEditorMenu(CodeEditor editor, Point? at)
     {
+        Workspace.OpenDocument? active;
         if (Editors.Groups.FirstOrDefault(g => g.Editor == editor) is { } group)
         {
             Editors.SetActiveGroup(group);
+            active = Editors.Active;
         }
-        if (Editors.Active is not { } active || editor != Editors.CodeEditor)
+        else if (WorkingDiffSide(editor) is { } side)
+        {
+            // A diff's editable right side shows the working file's own text: its menu is the file's, on its editor.
+            active = side.File;
+        }
+        else
+        {
+            return;
+        }
+        if (active is null)
         {
             return;
         }
         // The items read what can run from where the menu opened, before it takes the keys.
-        ActionContext context = actions!.Context();
+        ActionContext context = ContextAt(editor, null);
+        assist.Follow(context);
         List<Control> items = [];
         void Add(params MenuEntry[] entries) => items.AddRange(entries.Select(entry => FlyoutEntry(entry, context)));
         MenuEntry separator = new(null);

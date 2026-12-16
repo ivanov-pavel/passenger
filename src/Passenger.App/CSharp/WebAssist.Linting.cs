@@ -154,7 +154,7 @@ internal sealed partial class WebAssist
 
     private async Task FixEslintProblems()
     {
-        if (context.Editors.Active is not { } document)
+        if (context.File is not { } document)
         {
             return;
         }
@@ -200,7 +200,7 @@ internal sealed partial class WebAssist
 
     private async Task ReformatWithPrettier()
     {
-        if (context.Editors.Active is not { } document || context.Web?.Invoke() is not { } web)
+        if (context.File is not { } document || context.Web?.Invoke() is not { } web)
         {
             return;
         }
@@ -260,7 +260,7 @@ internal sealed partial class WebAssist
         }
         string text = document.Text.Snapshot.ToString();
         int version = document.Text.Version;
-        int caret = context.Editors.Active == document ? context.Editor.Selections.Primary.Caret : document.Selections.Primary.Caret;
+        int caret = context.File == document ? context.Editor.Selections.Primary.Caret : document.Selections.Primary.Caret;
         PrettierAnswer answer = await BackgroundWork.Run(() => web.Prettier.FormatAsync(document.Path, text, caret, within));
         if (answer.Ignored)
         {
@@ -287,7 +287,7 @@ internal sealed partial class WebAssist
         }
         int lines = LineDiff.Hunks(LineDiff.Lines(text), LineDiff.Lines(after)).Sum(h => Math.Max(h.OldCount, h.NewCount));
         SelectionSet carried = SelectionSet.Single(Math.Clamp(cursor, 0, after.Length));
-        if (context.Editors.Active == document)
+        if (context.File == document)
         {
             context.Editor.ApplyEdits(edits, carried);
         }

@@ -39,7 +39,7 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
         }
         if (web.Lsp is { } lsp)
         {
-            OpenDocument? shown = context.Editors.Active;
+            OpenDocument? shown = context.File;
             string? markup = shown is null ? null : ScopedCss.MarkupOf(shown.Path);
             Func<TextSnapshot, int, CancellationToken, Task<CodeCompletion.OwnItems?>>? own = markup is not null ? (asked, caret, cancel) => ScopedItemsAsync(markup, asked, caret, cancel)
                 : shown is not null && GodotScriptTypes.IsScript(shown.Path) ? (asked, caret, _) => CSharpItemsAsync(web, shown, asked, caret)
@@ -129,11 +129,11 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
     public override async Task<bool> DefinitionAsync(int offset)
     {
         // A node's C# script's member, which Godot's server never reads, goes to its C# file.
-        if (context.WebCurrent is { Lsp: not null } served && context.Editors.Active is { } shown && GodotScriptTypes.IsScript(shown.Path)
+        if (context.WebCurrent is { Lsp: not null } served && context.File is { } shown && GodotScriptTypes.IsScript(shown.Path)
             && await GDScriptAssist.CSharpMemberAtAsync(context, shown, offset) is { } member)
         {
             (string Path, TextPosition Position) place = await GDScriptAssist.PlaceOfAsync(context, member);
-            if (context.Editors.Active == shown)
+            if (context.File == shown)
             {
                 context.Navigate(place);
             }
@@ -164,14 +164,14 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
         {
             return Passed;
         }
-        context.Say(AssistWords.ServerHasNoUsages(Words.Verbatim(context.Editors.Active?.Name ?? string.Empty)));
+        context.Say(AssistWords.ServerHasNoUsages(Words.Verbatim(context.File?.Name ?? string.Empty)));
         return Answered;
     }
 
     /// <summary>Rename where the server has none (JSON's); the server's own (<see cref="CSharpAssist"/>) otherwise.</summary>
     public override bool Rename(int caret)
     {
-        if (context.WebCurrent is not { Lsp: not null } own || own.Provides("renameProvider") || context.Editors.Active is not { } json)
+        if (context.WebCurrent is not { Lsp: not null } own || own.Provides("renameProvider") || context.File is not { } json)
         {
             return false;
         }
@@ -267,16 +267,16 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
     /// own package.json in node_modules, and from a script's <c>npm run</c> to the script it runs.</summary>
     private async Task WebGoTo(WebDocument web, int offset)
     {
-        if (web.Lsp is not { } lsp || context.Editors.Active is not { } document)
+        if (web.Lsp is not { } lsp || context.File is not { } document)
         {
             return;
         }
         try
         {
             ((string Path, TextPosition Position)? place, Words said) = await JsonDeclarationAsync(lsp, document, offset);
-            if (context.Editors.Active != document || place is not { } found)
+            if (context.File != document || place is not { } found)
             {
-                context.Say(context.Editors.Active == document ? said : Refusals.NoDeclaration);
+                context.Say(context.File == document ? said : Refusals.NoDeclaration);
                 return;
             }
             context.Navigate(found);
@@ -328,7 +328,7 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
             // The text the outline is asked of, whose places are carried through what is typed since.
             using ChangeTracker asked = new(document.Text);
             IReadOnlyList<DocumentSymbol> outline = await lsp.OutlineAsync();
-            if (context.Editors.Active != document || web.Lsp != lsp)
+            if (context.File != document || web.Lsp != lsp)
             {
                 return;
             }

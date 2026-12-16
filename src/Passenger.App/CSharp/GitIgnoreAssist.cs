@@ -34,7 +34,7 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
 
     public override bool Typed(string text)
     {
-        if (!Owns(context.Editors.Active))
+        if (!Owns(context.File))
         {
             return false;
         }
@@ -48,7 +48,7 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
 
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } shown || !Owns(shown))
+        if (context.File is not { } shown || !Owns(shown))
         {
             return false;
         }
@@ -72,7 +72,7 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
             items.Add((Item("*" + kind.Key, CompletionItemKind.File, AssistWords.UntrackedFiles(kind.Count()).Shown, items.Count),
                 AssistWords.EveryExtensionFile(Words.Verbatim("*" + kind.Key), Words.Verbatim(kind.Key), kind.Count())));
         }
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (cancel.IsCancellationRequested || context.File != shown || shown.Text.Snapshot != asked)
         {
             return true;
         }

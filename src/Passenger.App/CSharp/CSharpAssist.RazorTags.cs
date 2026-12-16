@@ -18,7 +18,7 @@ internal sealed partial class CSharpAssist
     /// next having to pass that tag rather than land before it.</summary>
     private void CloseRazorTag(string typed)
     {
-        if (typed is ">" or "/" && context.Editor.ClosesTags && context.Editors.Active is { } shown && context.Current?.Lsp is { IsRazor: true } lsp)
+        if (typed is ">" or "/" && context.Editor.ClosesTags && context.File is { } shown && context.Current?.Lsp is { IsRazor: true } lsp)
         {
             CodeEditor editor = context.Editor;
             if (typed == "/" && TextEditing.CloseTag(editor.Document.Snapshot, editor.Selections, typed, MarkupKind.Html) is { EndTags.Ahead: true } joined)

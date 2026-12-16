@@ -45,7 +45,7 @@ internal sealed partial class CodeActions
     /// <summary>A GDScript refactoring at the caret or selection of the file shown, as its command runs it.</summary>
     public async Task GDScriptRefactor(GDScriptRefactoring kind)
     {
-        if (context.Editors.Active is not { } document)
+        if (context.File is not { } document)
         {
             return;
         }
@@ -438,7 +438,7 @@ internal sealed partial class CodeActions
     /// local of a script's, else by Godot's server where it serves, else said why not.</summary>
     public void ShowGDScriptRename()
     {
-        if (context.Editors.Active is not { } document)
+        if (context.File is not { } document)
         {
             return;
         }

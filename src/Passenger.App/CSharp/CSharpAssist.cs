@@ -111,7 +111,7 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
     /// <summary>Go to Declaration from the file shown, where <see cref="DeclaredAsync"/> leads.</summary>
     public override async Task<bool> DefinitionAsync(int offset)
     {
-        if (context.Ask(ActionTitles.GoToDeclaration) is not null && context.Editors.Active is { } shown)
+        if (context.Ask(ActionTitles.GoToDeclaration) is not null && context.File is { } shown)
         {
             await FollowDeclarationAsync(shown, offset, () => DeclaredAsync(shown, offset));
         }
@@ -123,7 +123,7 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         using IDisposable held = BackgroundWork.Scope();
         try
         {
-            if (await find() is { } declared && context.Editors.Active == shown && (snapshot is null || shown.Text.Snapshot == snapshot))
+            if (await find() is { } declared && context.File == shown && (snapshot is null || shown.Text.Snapshot == snapshot))
             {
                 navigation.Go(declared, offset);
                 if (declared.Note is { } note)
@@ -189,23 +189,23 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
     /// reads), else the server's rename.</summary>
     public override bool Rename(int caret)
     {
-        if (context.Editors.Active is { } shown && InGodotFile() && (InGodotPath(caret) || InString(shown.Text.Snapshot, caret)))
+        if (context.File is { } shown && InGodotFile() && (InGodotPath(caret) || InString(shown.Text.Snapshot, caret)))
         {
             bool path = InGodotPath(caret);
             IdeErrors.Observe(popups.Carried(ActionTitles.Rename.TrimmedEnd('…'), async () =>
             {
-                if (!await ShowKindRename(shown, caret) && !(path && await ShowNodeRename(shown, caret)) && context.Editors.Active == shown)
+                if (!await ShowKindRename(shown, caret) && !(path && await ShowNodeRename(shown, caret)) && context.File == shown)
                 {
                     actions.ShowServerRename();
                 }
             }, closeModal: false));
             return true;
         }
-        if (AspireRoleOfShown != Aspire.AspireRole.None && context.Editors.Active is { } aspire && MayNameResource(caret))
+        if (AspireRoleOfShown != Aspire.AspireRole.None && context.File is { } aspire && MayNameResource(caret))
         {
             IdeErrors.Observe(popups.Carried(ActionTitles.Rename.TrimmedEnd('…'), async () =>
             {
-                if (!await ShowAspireRename(aspire, caret) && context.Editors.Active == aspire)
+                if (!await ShowAspireRename(aspire, caret) && context.File == aspire)
                 {
                     actions.ShowServerRename();
                 }

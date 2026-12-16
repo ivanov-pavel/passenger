@@ -57,7 +57,7 @@ internal sealed partial class CSharpAssist
 
     /// <summary>The C# file shown where its language server may format it as it is typed; null for any other.</summary>
     private LspDocument? Formatting() =>
-        context.Editors.Active is { IsReadOnly: false } && context.Current is CSharpDocument { Lsp: { IsRazor: false } lsp } ? lsp : null;
+        context.File is { IsReadOnly: false } && context.Current is CSharpDocument { Lsp: { IsRazor: false } lsp } ? lsp : null;
 
     /// <summary>The statement a ';' just typed ends, or the block a '}' closes, formatted as the server lays it out; a doc
     /// comment's '///' written out as the server writes it.</summary>
@@ -65,14 +65,14 @@ internal sealed partial class CSharpAssist
     {
         if (typed == "/")
         {
-            if (Formatting() is { } documented && context.Editors.Active is { } file && !context.Editor.Selections.HasMultiple
+            if (Formatting() is { } documented && context.File is { } file && !context.Editor.Selections.HasMultiple
                 && context.Editor.Selections.Primary is { IsEmpty: true, Caret: int at } && documented.AutoInserts('/') && OnlyBefore(file.Text.Snapshot, at, "///"))
             {
                 IdeErrors.Observe(DocumentedAsync(context.Editor, file, documented, typed, at));
             }
             return;
         }
-        if (FormatsTyped(typed) && Formatting() is { } lsp && context.Editors.Active is { Syntax: { } syntax } shown
+        if (FormatsTyped(typed) && Formatting() is { } lsp && context.File is { Syntax: { } syntax } shown
             && context.Editor.Selections.Primary is { IsEmpty: true, Caret: int caret })
         {
             IdeErrors.Observe(FormattedAsync(context.Editor, shown, syntax, lsp, typed, caret, left: false));
@@ -85,7 +85,7 @@ internal sealed partial class CSharpAssist
     public void FormatLeft(int closer)
     {
         if (FormatsOnType && Formatting() is { } lsp && lsp.FormatsTyped('}') && !context.Editor.Selections.HasMultiple
-            && context.Editors.Active is { Syntax: { } syntax } shown && closer < shown.Text.Snapshot.Length && shown.Text.Snapshot[closer] == '}')
+            && context.File is { Syntax: { } syntax } shown && closer < shown.Text.Snapshot.Length && shown.Text.Snapshot[closer] == '}')
         {
             IdeErrors.Observe(FormattedAsync(context.Editor, shown, syntax, lsp, "}", closer + 1, left: true));
         }
@@ -96,7 +96,7 @@ internal sealed partial class CSharpAssist
     /// at the block's indentation, joined to Enter's step of Undo.</summary>
     public void FormatOpened()
     {
-        if (FormatsOnType && FormatsTyped("\n") && Formatting() is { } lsp && context.Editors.Active is { Syntax: { } syntax } shown
+        if (FormatsOnType && FormatsTyped("\n") && Formatting() is { } lsp && context.File is { Syntax: { } syntax } shown
             && context.Editor.Selections.Primary is { IsEmpty: true, Caret: int caret })
         {
             IdeErrors.Observe(OpenedAsync(context.Editor, shown, syntax, lsp, caret));
@@ -108,7 +108,7 @@ internal sealed partial class CSharpAssist
     /// code gives it (<see cref="TypedFormatting.LineBreakIndent"/>). Either joined to Enter's step of Undo.</summary>
     public override void FormatLineBreak()
     {
-        if (Formatting() is not { } lsp || !lsp.AutoInserts('\n') || context.Editors.Active is not { } shown || context.Editor.Selections.HasMultiple
+        if (Formatting() is not { } lsp || !lsp.AutoInserts('\n') || context.File is not { } shown || context.Editor.Selections.HasMultiple
             || context.Editor.Selections.Primary is not { IsEmpty: true, Caret: int caret } || shown.Text.Snapshot.GetLineFromOffset(caret) is not (> 0 and int line))
         {
             return;

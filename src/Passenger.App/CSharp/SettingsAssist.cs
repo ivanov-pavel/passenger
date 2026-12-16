@@ -24,7 +24,7 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
 
     /// <summary>The settings file shown, a JSON file that configures some of the folder's projects; null for any other.</summary>
     private (WebDocument Json, OpenDocument Document, IReadOnlyList<ConfigurationProject> Projects)? Shown =>
-        context.Editors.Active is { } shown ? SettingsOf(shown) : null;
+        context.File is { } shown ? SettingsOf(shown) : null;
 
     /// <summary>A settings file, a JSON file that configures some of the folder's projects; null for any other.</summary>
     private (WebDocument Json, OpenDocument Document, IReadOnlyList<ConfigurationProject> Projects)? SettingsOf(OpenDocument document) =>
@@ -133,7 +133,7 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
     private async Task<(int Start, IReadOnlyList<CompletionItem> Items, string Tail)?> SettingsCompletionAsync(WebDocument web, TextSnapshot text, int caret,
         CancellationToken cancel)
     {
-        if (web.Kind != WebServerKind.Json || context.Editors.Active is not { } document || ConfiguredBy?.Invoke(document.Path) is not { Count: > 0 } projects)
+        if (web.Kind != WebServerKind.Json || context.File is not { } document || ConfiguredBy?.Invoke(document.Path) is not { Count: > 0 } projects)
         {
             return null;
         }

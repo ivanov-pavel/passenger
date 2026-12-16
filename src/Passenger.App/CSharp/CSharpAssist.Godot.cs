@@ -106,7 +106,7 @@ internal sealed partial class CSharpAssist
     private async Task<CodeCompletion.OwnItems?> GodotCompletionAsync(LspDocument lsp, TextSnapshot asked, int caret, CancellationToken cancel)
     {
         bool inPath = InGodotPath(caret);
-        if (!(inPath || InString(asked, caret)) || context.Editors.Active is not { } document || context.CSharp is not { } csharp
+        if (!(inPath || InString(asked, caret)) || context.File is not { } document || context.CSharp is not { } csharp
             || await csharp.GodotAsync(document.Path, cancel) is not { } read || lsp.Text.Snapshot != asked)
         {
             return null;
@@ -479,7 +479,7 @@ internal sealed partial class CSharpAssist
     private async Task<bool> ShowNodeRename(OpenDocument document, int caret)
     {
         int version = document.Text.Version;
-        if (await GodotNodeAtAsync(document, caret) is not (_, { } old, { Count: > 0 }) || context.Editors.Active != document || document.Text.Version != version)
+        if (await GodotNodeAtAsync(document, caret) is not (_, { } old, { Count: > 0 }) || context.File != document || document.Text.Version != version)
         {
             return false;
         }

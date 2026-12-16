@@ -63,7 +63,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// one made in another file (<see cref="EditorFix.Elsewhere"/>) is that file's command, said as it lands.</summary>
     internal async Task ApplyOwnFix(OpenDocument document, EditorFix fix)
     {
-        if (context.Editors.Active != document)
+        if (context.File != document)
         {
             return;
         }
@@ -248,7 +248,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             context.Say(made.Said);
         }
-        if (made.RenameAt is { } place && context.Editors.Active == document && PathNames.Same(DocumentUris.ToPath(place.Uri), document.Path))
+        if (made.RenameAt is { } place && context.File == document && PathNames.Same(DocumentUris.ToPath(place.Uri), document.Path))
         {
             Editor.Selections = SelectionSet.Single(ServerLines.Of(document.Text.Snapshot).OffsetOf(place.Range.Start));
             Rename();
@@ -350,7 +350,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// rename.</summary>
     public async Task Refactor(Func<CodeAction, bool> pick, Words name, bool renameMethod, string id)
     {
-        if (context.Ask(name) is not { } lsp || context.Editors.Active is not { } document)
+        if (context.Ask(name) is not { } lsp || context.File is not { } document)
         {
             return;
         }
@@ -410,7 +410,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// <summary>Rename through the language server at the editor's caret, a type's files offered with it.</summary>
     public void ShowServerRename()
     {
-        if (context.Ask(Renaming) is not { } served || context.Editors.Active is not { } document)
+        if (context.Ask(Renaming) is not { } served || context.File is not { } document)
         {
             return;
         }
@@ -439,7 +439,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         {
             await context.AnsweredAsync(document, served, (lsp, asking) => lsp.RenameSuggestionsAsync(offset, asking), suggestions =>
             {
-                if (popups.Modal == box && context.Editors.Active == document && document.Text.Snapshot == text)
+                if (popups.Modal == box && context.File == document && document.Text.Snapshot == text)
                 {
                     box.OfferSuggestions(suggestions);
                     popups.Place(box, offset, above: true);
@@ -931,7 +931,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     /// tells what it came to: reformatted or not, or why not.</summary>
     private async Task ReformatCore()
     {
-        if (context.Editors.Active is not { } document)
+        if (context.File is not { } document)
         {
             return;
         }
@@ -1014,7 +1014,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                 {
                     done = done with { Changed = true, Said = AssistWords.Reformatted };
                 }
-                if (context.Editors.Active == document)
+                if (context.File == document)
                 {
                     TextSnapshot after = document.Text.Snapshot;
                     bool breakEnds = Vim.KeepsFinalLineBreak(document.Text.Saved);
@@ -1239,7 +1239,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
 
     /// <summary>The selection a file's reformatting keeps to: the editor's, when it shows the file and something is selected.</summary>
     private TextRange? Selected(OpenDocument document) =>
-        context.Editors.Active == document && !Editor.Selections.Primary.IsEmpty ? Editor.Selections.Primary.Range : null;
+        context.File == document && !Editor.Selections.Primary.IsEmpty ? Editor.Selections.Primary.Range : null;
 
     public async Task Cleanup()
     {
@@ -1254,13 +1254,13 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     private async Task CleanupCore()
     {
         // Code Cleanup on XAML reformats it, by the same code style.
-        if (context.Editors.Active is { } shown && XamlService.IsXaml(shown.Path))
+        if (context.File is { } shown && XamlService.IsXaml(shown.Path))
         {
             Reformatted done = await context.Languages.Xaml.ReformatMarkupAsync(shown, Selected(shown), ActionTitles.CodeCleanup);
             context.Say(!done.Applied ? done.Said : done.Changed ? AssistWords.CleanedUpReformatted : AssistWords.AlreadyClean);
             return;
         }
-        if (context.Ask(ActionTitles.CodeCleanup) is not { } lsp || context.Editors.Active is not { } document)
+        if (context.Ask(ActionTitles.CodeCleanup) is not { } lsp || context.File is not { } document)
         {
             return;
         }

@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using Avalonia.Controls;
 using Passenger.App.Editors;
 using Passenger.App.MSBuild;
 using Passenger.App.Web;
@@ -70,12 +72,71 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
 
     public event EventHandler<string>? Played;
 
-    public CodeEditor Editor => editors.CodeEditor;
+    /// <summary>An editable diff's right side and the open file whose own text it shows, while the person works on it.</summary>
+    private sealed record WorkingSide(OpenDocument File, Func<bool> Worked, Canvas? Layer);
+
+    private readonly ConditionalWeakTable<CodeEditor, WorkingSide> diffSides = [];
+    private CodeEditor? diffEditor;
+
+    /// <summary>Makes an editable diff's right side known as the file's own text, so that an action asked there runs on the
+    /// file and its editor, as in the file's tab; <paramref name="layer"/> is the diff window's popup layer, null for a
+    /// diff among the editors.</summary>
+    public void WorkIn(CodeEditor side, OpenDocument file, Func<bool> worked, Canvas? layer)
+    {
+        diffSides.Remove(side);
+        diffSides.Add(side, new WorkingSide(file, worked, layer));
+    }
+
+    /// <summary>Follows an editable diff's right side when it took the keys, or the editors again (<paramref name="side"/>
+    /// null).</summary>
+    public void FollowDiff(CodeEditor? side) => diffEditor = side is not null && diffSides.TryGetValue(side, out _) ? side : null;
+
+    /// <summary>A diff's side went from its window: it is no longer followed; its file answers again once shown.</summary>
+    public void ForgetDiff(CodeEditor side)
+    {
+        if (diffEditor == side)
+        {
+            diffEditor = null;
+        }
+    }
+
+    /// <summary>Follows the file and editor an action runs in when its keys are in an editor, as its context names them (an
+    /// editable diff's right side among them); a popup, menu or tool window with the keys leaves the diff followed, and
+    /// another editor leaves it behind.</summary>
+    public void Follow(ActionContext context)
+    {
+        if (context.Focused is not CodeEditor)
+        {
+            return;
+        }
+        if (diffSides.TryGetValue(context.Editor, out _) && context.File is { } file && ReferenceEquals(context.Editor.Document, file.Text))
+        {
+            diffEditor = context.Editor;
+        }
+        else if (!diffSides.TryGetValue(context.Editor, out _))
+        {
+            diffEditor = null;
+        }
+    }
+
+    /// <summary>The editable diff's right side the person works on, while its diff is worked in; null for the editors' own
+    /// tab or a diff's side no language help follows.</summary>
+    private (OpenDocument File, CodeEditor Editor, Canvas? Layer)? WorkingDiff =>
+        diffEditor is { } editor && diffSides.TryGetValue(editor, out WorkingSide? side) && side.Worked() ? (side.File, editor, side.Layer) : null;
+
+    /// <summary>The layer over the window the person works in, for a popup at a line: a diff window's own while its editable
+    /// side is worked on, else the active editor frame's.</summary>
+    public Canvas Layer => WorkingDiff?.Layer ?? editors.AssistLayer;
+
+    /// <summary>The file shown: the editable diff side's working file while the person works there, else the active tab's.</summary>
+    public OpenDocument? File => WorkingDiff?.File ?? editors.Active;
+
+    public CodeEditor Editor => WorkingDiff?.Editor ?? editors.CodeEditor;
 
     public int Caret => Editor.Selections.Primary.Caret;
 
     /// <summary>The shown file's share of its language server: C#'s or Razor's, else a web language's.</summary>
-    public IServerDocument? Current => editors.Active is { } active ? ServerOf(active) : null;
+    public IServerDocument? Current => File is { } active ? ServerOf(active) : null;
 
     /// <summary>A file's share of its language server: C#'s or Razor's, else a web language's.</summary>
     public IServerDocument? ServerOf(OpenDocument document) => service()?.For(document) ?? (IServerDocument?)WebOf(document);
@@ -83,19 +144,19 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     public WebDocument? WebOf(OpenDocument document) => Web?.Invoke()?.For(document);
 
     /// <summary>The shown file's web language document, null for a file of none.</summary>
-    public WebDocument? WebCurrent => editors.Active is { } active ? WebOf(active) : null;
+    public WebDocument? WebCurrent => File is { } active ? WebOf(active) : null;
 
     /// <summary>The shown file's XAML, null for a file that is not XAML of a project Passenger reads.</summary>
-    public XamlDocument? XamlCurrent => editors.Active is { } active ? XamlOf(active) : null;
+    public XamlDocument? XamlCurrent => File is { } active ? XamlOf(active) : null;
 
     public XamlDocument? XamlOf(OpenDocument? document) => document is null ? null : Xaml?.Invoke()?.For(document);
 
-    public MSBuildDocument? MSBuildCurrent => editors.Active is { } active ? MSBuildOf(active) : null;
+    public MSBuildDocument? MSBuildCurrent => File is { } active ? MSBuildOf(active) : null;
 
     public MSBuildDocument? MSBuildOf(OpenDocument? document) => document is null ? null : MSBuild?.Invoke()?.For(document);
 
     /// <summary>The shown file's syntax as it stands, the one parse of it everything shares; null for a file not C#.</summary>
-    public ParsedText? Syntax => editors.Active?.Syntax?.Current;
+    public ParsedText? Syntax => File?.Syntax?.Current;
 
     /// <summary>Whether the file shown is a Razor file, whose completion's words are markup's as well as C#'s.</summary>
     public bool InRazor => Current?.Lsp?.IsRazor == true;
@@ -114,8 +175,8 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// <summary>Why a command (<paramref name="what"/>) gets no server's document for the file shown, a server's file it
     /// cannot take yet, in the status bar's words; null where it has one, or no server reads the file.</summary>
     public Words? Unready(Words what) => Current is not { Lsp: null } current ? null
-        : current is WebDocument && Web?.Invoke() is { } web && editors.Active is { } shown ? web.Unready(what, shown)
-        : service() is { } csharp ? csharp.Unready(what, editors.Active)
+        : current is WebDocument && Web?.Invoke() is { } web && File is { } shown ? web.Unready(what, shown)
+        : service() is { } csharp ? csharp.Unready(what, File)
         : null;
 
     /// <summary>An open file's server document as it is now, for what the person chose from an answer (a fix, a new

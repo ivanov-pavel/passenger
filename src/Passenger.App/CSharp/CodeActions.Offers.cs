@@ -90,14 +90,14 @@ internal sealed partial class CodeActions
     private async Task<bool> ListedAsync(string id, Func<CodeAction, bool>? only, Words? title, IReadOnlyList<OwnRefactoring>? refactorings, Words? none,
         (Point At, Action Closed)? clicked)
     {
-        if (context.Editors.Active is not { } file)
+        if (context.File is not { } file)
         {
             return false;
         }
         Selection at = Editor.Selections.Primary;
         Words what = only is null ? ActionTitles.QuickFix : title ?? AssistWords.FixesAndRefactorings;
         if (await OffersAsync(new OffersAsked(file, at) { Action = id, Only = only, Title = title, None = none, Refactorings = refactorings ?? [] }) is not { } offers
-            || context.Editors.Active != file)
+            || context.File != file)
         {
             return false;
         }

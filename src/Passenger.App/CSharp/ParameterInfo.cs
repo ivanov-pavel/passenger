@@ -134,7 +134,7 @@ internal sealed class ParameterInfo
     {
         int caret = context.Caret;
         TextDocument document = context.Editor.Document;
-        if (Own is { } own && context.Editors.Active is { } shown)
+        if (Own is { } own && context.File is { } shown)
         {
             signing?.Cancel();
             CancellationTokenSource asked = new();
@@ -186,7 +186,7 @@ internal sealed class ParameterInfo
             }
         }
         CancellationTokenSource cancel = new();
-        Task<SignatureHelp?>? served = context.Editors.Active is { } active ? Served?.SignaturesAsync(active, caret, cancel.Token) : null;
+        Task<SignatureHelp?>? served = context.File is { } active ? Served?.SignaturesAsync(active, caret, cancel.Token) : null;
         LspDocument? lsp = context.Current?.Lsp;
         if (served is null && lsp is null)
         {
@@ -220,7 +220,7 @@ internal sealed class ParameterInfo
             }
             answer = help;
             placedAt = LineOf(caret);
-            Draw(overload, served is not null ? Languages.Language.CSharp : context.Editors.Active is { } file && file.Text == document ? file.Language : null);
+            Draw(overload, served is not null ? Languages.Language.CSharp : context.File is { } file && file.Text == document ? file.Language : null);
             popups.Place(card, caret, above: true);
         }
         catch (OperationCanceledException)
