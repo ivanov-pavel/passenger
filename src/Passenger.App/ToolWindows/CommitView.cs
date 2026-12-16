@@ -458,7 +458,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         repositoryChooser.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
         repositoryChooser.HorizontalAlignment = HorizontalAlignment.Stretch;
         ToolFlow.SetFills(repositoryChooser, new ToolLayout.Fills(0));
-        repositoriesRow = ToolBars.Top(new ToolFlow { Margin = new Thickness(ListRow.TextStart, Gaps.Tight, ListRow.TextStart, Gaps.Normal), Children = { repositoryChooser } });
+        repositoriesRow = ToolBars.Top(new ToolFlow { Margin = new Thickness(ListRow.TextStart), Children = { repositoryChooser } });
         repositoriesRow.IsVisible = false;
 
         Children.Add(repositoriesRow);
