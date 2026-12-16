@@ -54,12 +54,6 @@ public abstract class DropDown : ComboBox
         {
             ShownWords.SayNow(choice);
         }
-        RefreshChosen();
-    }
-
-    /// <summary>Says the chosen item's words again in the closed box after they changed in place.</summary>
-    internal void RefreshChosen()
-    {
         if (SelectionBoxItemTemplate is null && SelectedItem is ComboBoxItem { Content: string said } && !Equals(SelectionBoxItem, said))
         {
             SelectionBoxItem = said;

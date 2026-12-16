@@ -192,9 +192,6 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private readonly TreeList list;
     private readonly ToolTabs.Strip<bool> pages = new();
 
-    /// <summary>The repositories the folder holds, one choice each, while it holds more than one; the one chosen is listed.</summary>
-    private readonly RepositoryChooser repositoryChooser = new();
-    private readonly Border repositoriesRow;
     private readonly Panel pagesShown = new();
     private readonly ToolFlow bar;
     private readonly DockPanel changes;
@@ -447,21 +444,6 @@ public sealed class CommitView : DockPanel, IOwnKeys
         // However short the window, three rows of the changes stay in sight: the form scrolls first.
         changes.SizeChanged += (_, e) => form.MaxHeight = Math.Max(0, e.NewSize.Height - (ListRow.Height * 3));
 
-        repositoryChooser.Chosen += (_, chosen) =>
-        {
-            if (chosen != vcs)
-            {
-                Bind(chosen);
-                RepositoryChosen?.Invoke(this, chosen);
-            }
-        };
-        repositoryChooser.PushRequested += (_, repository) => PushRequested?.Invoke(this, repository);
-        repositoryChooser.HorizontalAlignment = HorizontalAlignment.Stretch;
-        ToolFlow.SetFills(repositoryChooser, new ToolLayout.Fills(0));
-        repositoriesRow = ToolBars.Top(new ToolFlow { Margin = new Thickness(ListRow.TextStart), Children = { repositoryChooser } });
-        repositoriesRow.IsVisible = false;
-
-        Children.Add(repositoriesRow);
         Children.Add(top);
         Children.Add(pagesShown);
         pagesShown.Children.Add(changes);
@@ -491,28 +473,6 @@ public sealed class CommitView : DockPanel, IOwnKeys
 
     /// <summary>The repository whose changes are listed and committed.</summary>
     public VcsController Vcs => vcs;
-
-    /// <summary>The repository chooser, for a test to choose in.</summary>
-    public RepositoryChooser RepositoryChooser => repositoryChooser;
-
-    /// <summary>Another of the folder's repositories chosen to list and commit.</summary>
-    public event EventHandler<VcsController>? RepositoryChosen;
-
-    /// <summary>Push… of a repository's choice in its menu, which the window asks of in its Push dialog.</summary>
-    public event EventHandler<VcsController>? PushRequested;
-
-    /// <summary>The choice of each repository the folder holds, by its name, branch and how many files changed, shown while
-    /// there are several: the one listed chosen, the first where the one listed has no repository.</summary>
-    public void ShowRepositories(IReadOnlyList<VcsController> shown)
-    {
-        repositoriesRow.IsVisible = shown.Count > 1;
-        if (shown.Count > 0 && !shown.Contains(vcs) && vcs.Repository is null)
-        {
-            Bind(shown[0]);
-            RepositoryChosen?.Invoke(this, shown[0]);
-        }
-        repositoryChooser.Show(shown, vcs);
-    }
 
     /// <summary>The Stashes tab's own toggle in the toolbar.</summary>
     public Avalonia.Controls.Primitives.ToggleButton StashesTab => pages[true];
@@ -556,7 +516,6 @@ public sealed class CommitView : DockPanel, IOwnKeys
         vcs.KeptChanged += OnKept;
         signTurned = false;
         unsigned.IsVisible = false;
-        repositoryChooser.Choose(next);
         Fill();
         ShowSigning();
     }

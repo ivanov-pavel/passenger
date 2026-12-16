@@ -1513,22 +1513,22 @@
       <trans-unit id="RepositoryChoice">
         <source>{repository} · {branch}</source>
         <target state="translated" state-qualifier="leveraged-mt">{repository} · {branch}</target>
-        <note>A repository's choice in the Commit window and the Git log, where the folder holds several: its name and its branch, no file changed.</note>
+        <note>A repository's choice in the title bar, where the folder holds several: its name and its branch, no file changed.</note>
       </trans-unit>
       <trans-unit id="RepositoryChoiceCounted">
         <source>{repository} · {branch} ({count, number, integer})</source>
         <target state="translated" state-qualifier="leveraged-mt">{repository} · {branch} ({count, number, integer})</target>
-        <note>A repository's choice in the Commit window and the Git log: its name, its branch and how many files changed.</note>
+        <note>A repository's choice in the title bar: its name, its branch and how many files changed.</note>
       </trans-unit>
       <trans-unit id="NoRepositoryName">
         <source>?</source>
         <target state="translated" state-qualifier="leveraged-mt">?</target>
-        <note>A repository's choice in the Commit window and the Git log, in the place of its name, while it has no repository.</note>
+        <note>A repository's choice in the title bar, in the place of its name, while it has no repository.</note>
       </trans-unit>
       <trans-unit id="Detached">
         <source>detached</source>
         <target state="translated" state-qualifier="leveraged-mt">デタッチ</target>
-        <note>A repository's choice in the Commit window and the Git log, in the place of its branch, while no branch is checked out.</note>
+        <note>A repository's choice in the title bar, in the place of its branch, while no branch is checked out.</note>
       </trans-unit>
       <trans-unit id="ExcludedFromMerge">
         <source>Changes Excluded from Merge Commit</source>

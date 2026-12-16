@@ -2352,7 +2352,7 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    /// <summary>A folder holding another repository below its own: the Commit window's repository choice lists each by its
+    /// <summary>A folder holding another repository below its own: the title bar's repository widget lists each by its
     /// name, branch and how many files changed, its own listing its file alone (the other's top left to it), the status bar's
     /// branch names the folder's repository, the Git window follows the chosen repository, a commit from each choice goes to
     /// that repository, its files and branch as they were in the other, and the chosen repository's Push… pushes it.</summary>
@@ -2368,16 +2368,17 @@ public sealed partial class VcsTests : IDisposable
         window.Perform(AppActions.ShowCommit);
         CommitView view = window.CommitView;
         string top = VcsController.NameOf(window.Vcs.Repository!);
-        Ui.WaitFor(() => view.RepositoryChooser.ItemCount == 2, "the Commit window's choice of each repository");
-        Ui.Landed(() => SettingsTests.Choices(view.RepositoryChooser).SequenceEqual([$"{top} \u00b7 main (1)", "lib \u00b7 main (1)"]),
-            $"the choices of {top} and lib with their branches and changes, where they say [{string.Join(", ", SettingsTests.Choices(view.RepositoryChooser))}]");
+        Ui.WaitFor(() => window.FindControl<Button>("RepositoryButton")!.IsVisible, "the title bar's repository choice");
+        Ui.WaitFor(() => window.RepositoryChoices.Select(words => words.Shown).SequenceEqual([$"{top} \u00b7 main (1)", "lib \u00b7 main (1)"]),
+            $"the choices of {top} and lib with their branches and changes, where they say [{string.Join(", ", window.RepositoryChoices.Select(words => words.Shown))}]");
+        Assert.Equal(top, window.FindControl<TextBlock>("RepositoryName")?.Text);
         Assert.Equal([PathNames.Canonical(Path.Combine(folder, "Shop.cs"))], view.Chosen.Select(c => c.Path));
         Assert.Equal($"{top}: main", window.FindControl<TextBlock>("GitBranchText")?.Text);
 
         view.Message = "Twice";
         Assert.True(Ui.Await(view.CommitAsync(push: false), "the commit in the folder's repository"), window.Status);
         Assert.Equal("Twice", Git("log", "-1", "--format=%s").Trim());
-        SettingsTests.Choose(view.RepositoryChooser, SettingsTests.Choices(view.RepositoryChooser)[1]!);
+        ChooseRepository(window, window.RepositoryChoices[1].Shown);
         Ui.Landed(() => view.Vcs.Repository is { } tree && PathNames.Same(tree.Root, PathNames.Canonical(lib)) && view.Chosen.Count == 1, "lib's changed file listed");
         Assert.Equal(PathNames.Canonical(Path.Combine(lib, "Lib.cs")), view.Chosen[0].Path);
         view.Message = "Size";
@@ -2390,7 +2391,7 @@ public sealed partial class VcsTests : IDisposable
         window.Perform(AppActions.ShowGit);
         Ui.Landed(() => window.GitWindow.Vcs == view.Vcs && window.GitLog.Rows.Any(row => row.Commit.Subject == "Size"),
             $"the log of lib, which lists [{string.Join(", ", window.GitLog.Rows.Select(row => row.Commit.Subject))}]");
-        SettingsTests.Choose(window.GitWindow.RepositoryChooser, SettingsTests.Choices(window.GitWindow.RepositoryChooser)[0]!);
+        ChooseRepository(window, window.RepositoryChoices[0].Shown);
         Ui.Landed(() => view.Vcs == window.Vcs && window.GitWindow.Vcs == window.Vcs && window.GitLog.Rows.Any(row => row.Commit.Subject == "Twice"),
             $"the folder's log and changes after choosing its repository, where the log lists [{string.Join(", ", window.GitLog.Rows.Select(row => row.Commit.Subject))}]");
 
@@ -2398,9 +2399,9 @@ public sealed partial class VcsTests : IDisposable
         string libOrigin = TestFolders.Create("git-lib-origin-");
         TestGit.Run(libOrigin, "init", "-q", "--bare", "-b", "main");
         TestGit.Run(lib, "remote", "add", "origin", libOrigin);
-        SettingsTests.Choose(view.RepositoryChooser, SettingsTests.Choices(view.RepositoryChooser)[1]!);
+        ChooseRepository(window, window.RepositoryChoices[1].Shown);
         Ui.Landed(() => view.Vcs.Repository is { } tree && PathNames.Same(tree.Root, PathNames.Canonical(lib)) && window.GitWindow.Vcs == view.Vcs, "lib chosen again");
-        Ui.ChooseFromMenu(view.RepositoryChooser, ActionTitles.Push.English);
+        ChooseRepositoryMenu(window, ActionTitles.Push.English);
         Ui.PumpUntil(() => window.PushWindow is { IsVisible: true }, "the Push dialog of lib");
         PushDialog pushing = DialogButtonsTests.Check(window.PushWindow!);
         Assert.Equal(["Size"], pushing.Sends.Take(1).Select(c => c.Subject));
@@ -2423,10 +2424,11 @@ public sealed partial class VcsTests : IDisposable
         MainWindow window = Open();
         window.Perform(AppActions.ShowCommit);
         CommitView view = window.CommitView;
-        Ui.WaitFor(() => view.RepositoryChooser.ItemCount == 2, "the Commit window's choice for the submodule");
+        Ui.WaitFor(() => window.FindControl<Button>("RepositoryButton")!.IsVisible, "the title bar's choice for the submodule");
+        Ui.WaitFor(() => window.RepositoryChoices.Count == 2, $"the repository choices of {window.FindControl<TextBlock>("RepositoryName")?.Text}");
         Assert.Contains(view.Rows.OfType<CommitRow>(), row => row.Change.Name == "lib" && !row.CanChoose);
 
-        SettingsTests.Choose(view.RepositoryChooser, SettingsTests.Choices(view.RepositoryChooser)[1]!);
+        ChooseRepository(window, window.RepositoryChoices[1].Shown);
         Ui.Landed(() => view.Vcs.Repository is { } tree && PathNames.Same(tree.Root, PathNames.Canonical(lib))
             && view.Chosen.Count == 1, "the submodule's changed file listed in its own choice");
         Assert.Equal("Lib.cs", view.Chosen[0].Name);
@@ -2439,6 +2441,17 @@ public sealed partial class VcsTests : IDisposable
             $"the submodule's log, which lists [{string.Join(", ", window.GitLog.Rows.Select(row => row.Commit.Subject))}]");
         window.Close();
         TestFolders.Delete(library);
+    }
+
+    /// <summary>Chooses a repository from the title bar widget's menu.</summary>
+    private static void ChooseRepository(MainWindow window, string words) => ChooseRepositoryMenu(window, words);
+
+    /// <summary>Chooses an item of the title bar repository widget's menu.</summary>
+    private static void ChooseRepositoryMenu(MainWindow window, params string[] path)
+    {
+        ContextMenu menu = window.ShowRepositoryMenu();
+        Ui.Settle();
+        Ui.Choose(menu, path);
     }
 
     private void Stashing_a_change_and_a_new_file_leaves_the_git_log_as_it_was()
