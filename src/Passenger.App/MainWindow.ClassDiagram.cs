@@ -147,8 +147,8 @@ public partial class MainWindow
         {
             return await ShowDiagramFileAsync(file);
         }
-        OpenDocument? shown = Editors.Active;
-        int caret = Editors.CodeEditor.Selections.Primary.Caret;
+        OpenDocument? shown = context.File;
+        int caret = context.Editor.Selections.Primary.Caret;
         return await WhenServerReadyAsync(async (csharp, work) =>
         {
             string? id = fromMap

@@ -49,7 +49,7 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
 
     public override bool Typed(string text)
     {
-        if (context.Editors.Active is not { } shown || !HttpFile.Is(shown.Path) || ReferenceAt(context.Editor.Document.Snapshot, context.Caret) is not { } at)
+        if (context.File is not { } shown || !HttpFile.Is(shown.Path) || ReferenceAt(context.Editor.Document.Snapshot, context.Caret) is not { } at)
         {
             return false;
         }
@@ -64,7 +64,7 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
 
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } shown || !HttpFile.Is(shown.Path) || ReferenceAt(shown.Text.Snapshot, context.Caret) is not { } at)
+        if (context.File is not { } shown || !HttpFile.Is(shown.Path) || ReferenceAt(shown.Text.Snapshot, context.Caret) is not { } at)
         {
             return false;
         }
@@ -77,7 +77,7 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
         // Off the window's thread: the environments' names are read from their files.
         (int from, List<(CompletionItem Item, Offered Said)> items, string characters) = await BackgroundWork.Run(
             () => ItemsFor(at.Typed, HttpFile.Parse(path, text), HttpVariables.EnvironmentNames(path, folder), sent), cancel.Token);
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
+        if (cancel.IsCancellationRequested || context.File != shown || shown.Text.Snapshot != asked)
         {
             return true;
         }
@@ -201,7 +201,7 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
     /// <summary>Go to Declaration in an .http file: the route the request at the caret calls.</summary>
     private bool HttpGoTo(int offset)
     {
-        if (context.Editors.Active is not { } shown || RoutesOf(shown, offset) is not { } routes)
+        if (context.File is not { } shown || RoutesOf(shown, offset) is not { } routes)
         {
             return false;
         }
@@ -224,7 +224,7 @@ internal sealed class HttpAssist(AssistContext context, CodeNavigation navigatio
     /// <summary>Find Usages on a route's declaration: the .http requests that call it.</summary>
     private bool RouteUsages(int offset, bool inPopup)
     {
-        if (context.Editors.Active is not { } shown || RouteCallers?.Invoke(shown.Path, offset) is not { } callers)
+        if (context.File is not { } shown || RouteCallers?.Invoke(shown.Path, offset) is not { } callers)
         {
             return false;
         }

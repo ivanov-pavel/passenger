@@ -117,7 +117,7 @@ internal abstract class LanguageAssist
     /// so where it leads nowhere; with no <paramref name="owns"/>, only where it leads somewhere, else passed on (false).</summary>
     protected async Task<bool> GoToDeclarationAsync(AssistContext context, CodeNavigation navigation, int offset, Func<OpenDocument, bool>? owns = null)
     {
-        if (context.Editors.Active is not { } shown || owns?.Invoke(shown) == false)
+        if (context.File is not { } shown || owns?.Invoke(shown) == false)
         {
             return false;
         }
@@ -129,7 +129,7 @@ internal abstract class LanguageAssist
             }
             return owns is not null;
         }
-        if (context.Editors.Active == shown)
+        if (context.File == shown)
         {
             navigation.Go(declared, offset);
         }

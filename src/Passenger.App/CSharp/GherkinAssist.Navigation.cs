@@ -124,7 +124,7 @@ internal sealed partial class GherkinAssist
 
     public override async Task<bool> UsagesAsync(int offset, bool inPopup)
     {
-        if (context.Editors.Active is not { } shown || Bdd is not { } bdd)
+        if (context.File is not { } shown || Bdd is not { } bdd)
         {
             return false;
         }

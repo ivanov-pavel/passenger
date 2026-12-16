@@ -27,7 +27,7 @@ internal sealed class AppHostAssist(AssistContext context, PopupPlacement popups
     /// goes, as a TypeScript AppHost's server opens it on a quote.</summary>
     public override bool Typed(string text)
     {
-        if (context.Editors.Active is not { } document || context.WebCurrent is not null || Checks?.Invoke() is not { } checks || !checks.IsAppHost(document.Path))
+        if (context.File is not { } document || context.WebCurrent is not null || Checks?.Invoke() is not { } checks || !checks.IsAppHost(document.Path))
         {
             return false;
         }
@@ -41,12 +41,12 @@ internal sealed class AppHostAssist(AssistContext context, PopupPlacement popups
     /// <summary>The AppHost's resources, where the caret is in a string a call takes a resource's name by.</summary>
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } document || await ReadAsync(document) is not { Sdk: { } sdk } read)
+        if (context.File is not { } document || await ReadAsync(document) is not { Sdk: { } sdk } read)
         {
             return false;
         }
         int caret = context.Caret;
-        if (context.Editors.Active != document || document.Text.Version != read.Version
+        if (context.File != document || document.Text.Version != read.Version
             || AppHostScripts.NameAt(read.Language, read.Text, sdk, caret) is not ({ } content, false))
         {
             return false;
@@ -159,13 +159,13 @@ internal sealed class AppHostAssist(AssistContext context, PopupPlacement popups
     /// its language server's rename.</summary>
     public override bool Rename(int caret)
     {
-        if (context.Editors.Active is not { } document || Checks?.Invoke() is not { } checks || !checks.IsAppHost(document.Path))
+        if (context.File is not { } document || Checks?.Invoke() is not { } checks || !checks.IsAppHost(document.Path))
         {
             return false;
         }
         IdeErrors.Observe(popups.Carried(ActionTitles.Rename.TrimmedEnd('…'), async () =>
         {
-            if (!await ShowRename(document, caret) && context.Editors.Active == document)
+            if (!await ShowRename(document, caret) && context.File == document)
             {
                 actions.ShowServerRename();
             }
@@ -177,7 +177,7 @@ internal sealed class AppHostAssist(AssistContext context, PopupPlacement popups
     private async Task<bool> ShowRename(OpenDocument document, int caret)
     {
         int version = document.Text.Version;
-        if (await ReadAsync(document) is not { } read || document.Text.Version != version || context.Editors.Active != document
+        if (await ReadAsync(document) is not { } read || document.Text.Version != version || context.File != document
             || NameAt(read.Code, caret) is not { } named)
         {
             return false;

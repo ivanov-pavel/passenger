@@ -13,11 +13,11 @@ internal sealed class LinkAssist(AssistContext context) : LanguageAssist
 {
     public override async Task<bool> DefinitionAsync(int offset)
     {
-        if (context.Editors.Active is not { } shown || LinkIn(shown, offset) is not { } link || await context.Languages.DeclaresAsync(shown, offset))
+        if (context.File is not { } shown || LinkIn(shown, offset) is not { } link || await context.Languages.DeclaresAsync(shown, offset))
         {
             return false;
         }
-        if (context.Editors.Active == shown)
+        if (context.File == shown)
         {
             context.Follow(link.Target);
         }

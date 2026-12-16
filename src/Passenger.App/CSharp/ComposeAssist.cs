@@ -20,7 +20,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
     /// <summary>A compose file's names listed ahead of the YAML server's items.</summary>
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.WebCurrent is not { } web || context.Editors.Active is not { } document || !IsComposeFile(web, document))
+        if (context.WebCurrent is not { } web || context.File is not { } document || !IsComposeFile(web, document))
         {
             return false;
         }
@@ -33,7 +33,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
     }
 
     public override async Task<bool> DefinitionAsync(int offset) =>
-        context.WebCurrent is { Lsp: not null } compose && context.Editors.Active is { } shown && IsComposeFile(compose, shown) && await ComposeGoTo(compose, offset);
+        context.WebCurrent is { Lsp: not null } compose && context.File is { } shown && IsComposeFile(compose, shown) && await ComposeGoTo(compose, offset);
 
     /// <summary>Where Passenger's own declarations in a compose file lead, or the registry's page of an image; null where
     /// they find nothing, for the server's (an anchor's).</summary>
@@ -53,13 +53,13 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
     /// <summary>A compose file's own name: where it is declared and every use, its override's too; else the server's (an anchor's).</summary>
     public override bool Rename(int caret)
     {
-        if (context.WebCurrent is not { Lsp: not null } yaml || context.Editors.Active is not { } compose || !IsComposeFile(yaml, compose))
+        if (context.WebCurrent is not { Lsp: not null } yaml || context.File is not { } compose || !IsComposeFile(yaml, compose))
         {
             return false;
         }
         IdeErrors.Observe(popups.Carried(ActionTitles.Rename.TrimmedEnd('…'), async () =>
         {
-            if (!await ShowComposeRename(yaml, compose, caret) && context.Editors.Active == compose)
+            if (!await ShowComposeRename(yaml, compose, caret) && context.File == compose)
             {
                 actions.ShowServerRename();
             }
@@ -71,14 +71,14 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
     /// server's to be asked.</summary>
     private async Task<bool> ComposeGoTo(WebDocument compose, int offset)
     {
-        if (compose.Lsp is not { } lsp || context.Editors.Active is not { } document)
+        if (compose.Lsp is not { } lsp || context.File is not { } document)
         {
             return false;
         }
         try
         {
             ComposeAnswer answer = await ComposeDeclarationAsync(lsp, document, offset, ServerPlaces.Texts(context.Editors), Projects?.Invoke() ?? []);
-            if (context.Editors.Active != document)
+            if (context.File != document)
             {
                 return true;
             }
@@ -128,7 +128,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
     private async Task<(int Start, IReadOnlyList<CompletionItem> Items)?> ComposeCompletionAsync(WebDocument web, LspDocument lsp, TextSnapshot text, int caret)
     {
         // The outline is asked for only where a name of the file's is typed.
-        if (context.Editors.Active is not { } document || !IsComposeFile(web, document) || ComposeNames.Spot(text, caret) is not { } spot
+        if (context.File is not { } document || !IsComposeFile(web, document) || ComposeNames.Spot(text, caret) is not { } spot
             || ComposeNames.Takes(spot) is not (_, int start))
         {
             return null;
@@ -160,7 +160,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
         }
         int version = document.Text.Version;
         ComposeRenaming? renaming = await ComposeRenamingAsync(lsp, document, caret);
-        if (renaming is null || context.Editors.Active != document || document.Text.Version != version)
+        if (renaming is null || context.File != document || document.Text.Version != version)
         {
             return false;
         }

@@ -11,7 +11,7 @@ internal sealed partial class GherkinAssist
 {
     /// <summary>Why a step definition's phrase can't be written into the file the editor shows; null where it can.</summary>
     public string? WhyNotInsertStep() =>
-        (context.Editors.Active is not { } shown ? Refusals.NoFile
+        (context.File is not { } shown ? Refusals.NoFile
         : !IsFeature(shown) ? Refusals.NoFeature
         : context.Editor.IsReadOnly ? shown.ReadOnlyWhy
         : null)?.Shown;
@@ -23,7 +23,7 @@ internal sealed partial class GherkinAssist
     /// False where it could not be written.</summary>
     public async Task<bool> InsertStepAsync(StepBinding binding)
     {
-        if (context.Editors.Active is not { } shown || WhyNotInsertStep() is not null)
+        if (context.File is not { } shown || WhyNotInsertStep() is not null)
         {
             return false;
         }
@@ -32,7 +32,7 @@ internal sealed partial class GherkinAssist
         {
             analysis = await bdd.AnalysisAsync(shown);
         }
-        if (context.Editors.Active != shown || WhyNotInsertStep() is not null)
+        if (context.File != shown || WhyNotInsertStep() is not null)
         {
             return false;
         }

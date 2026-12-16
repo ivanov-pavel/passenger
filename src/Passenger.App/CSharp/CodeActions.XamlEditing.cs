@@ -85,7 +85,7 @@ internal sealed partial class CodeActions
     /// <paramref name="what"/>, for a file that is not XAML of a project Passenger reads.</summary>
     private async Task<(XamlFile? File, int Caret)> XamlAtCaret(Words what)
     {
-        if (context.XamlCurrent is not { } xaml || context.Editors.Active is not { } document)
+        if (context.XamlCurrent is not { } xaml || context.File is not { } document)
         {
             context.Say(AssistWords.WorksInXaml(what));
             return (null, 0);
@@ -96,7 +96,7 @@ internal sealed partial class CodeActions
             context.Say(AssistWords.XamlNotRead(what));
             return (null, 0);
         }
-        return context.Editors.Active == document ? (file, caret) : (null, 0);
+        return context.File == document ? (file, caret) : (null, 0);
     }
 
     /// <summary>A refactoring's or fix's changes to files made in the command <paramref name="recording"/> follows (XAML's, an

@@ -128,7 +128,7 @@ internal sealed partial class GDScriptAssist
 
     public override async Task<bool> CompleteAsync(string? trigger, bool incomplete)
     {
-        if (context.Editors.Active is not { } shown || !Answers(shown) || context.GodotScriptTypes?.Invoke() is not { } types)
+        if (context.File is not { } shown || !Answers(shown) || context.GodotScriptTypes?.Invoke() is not { } types)
         {
             return false;
         }
@@ -136,7 +136,7 @@ internal sealed partial class GDScriptAssist
         TextSnapshot asked = shown.Text.Snapshot;
         int caret = context.Caret;
         GodotScriptTypes.Typed? typed = await types.TypedAsync(shown);
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown)
+        if (cancel.IsCancellationRequested || context.File != shown)
         {
             return true;
         }
@@ -164,7 +164,7 @@ internal sealed partial class GDScriptAssist
             GDScriptAskedKind.String => await StringsListedAsync(shown, typed, at, caret),
             _ => null,
         };
-        if (cancel.IsCancellationRequested || context.Editors.Active != shown)
+        if (cancel.IsCancellationRequested || context.File != shown)
         {
             return true;
         }

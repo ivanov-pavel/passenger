@@ -118,9 +118,16 @@ public partial class MainWindow
     }
 
     /// <summary>Where an action runs with <paramref name="focused"/> taken as having the keys, in <paramref name="tool"/> (none:
-    /// outside every tool window): the file shown and its caret, and the debugger's state.</summary>
-    private ActionContext ContextAt(object? focused, Docking.ToolWindow? tool) =>
-        new(Editors.Active, Editors.CodeEditor, focused, tool, session.Debug.IsDebugging ? session.Debug.Session?.State : null);
+    /// outside every tool window): the file shown and its caret, the working file and editor of an editable diff's right
+    /// side, and the debugger's state.</summary>
+    private ActionContext ContextAt(object? focused, Docking.ToolWindow? tool)
+    {
+        ActionContext context = WorkingDiffSide(focused as CodeEditor) is { } side
+            ? new(side.File, side.Editor, focused, tool, session.Debug.IsDebugging ? session.Debug.Session?.State : null)
+            : new(Editors.Active, Editors.CodeEditor, focused, tool, session.Debug.IsDebugging ? session.Debug.Session?.State : null);
+        assist?.Follow(context);
+        return context;
+    }
 
     /// <summary>Where a tool window's buttons, row menu and keys ask for an action: on what is chosen in its <paramref
     /// name="view"/>, wherever the keys are, as a menu holds them while it runs one.</summary>
@@ -328,8 +335,8 @@ public partial class MainWindow
         Add(A.IncrementalSearch, ActionTitles.IncrementalSearch, ActionGroups.Ide, c => FindGoesOn(c).OpenEmpty(), WhyFindGoesNowhere, ("Edit/Find", 0, 7));
         Add(A.FindInFiles, ActionTitles.FindInFiles, ActionGroups.Ide, c => ShowFindInFiles(replace: false, ExplorerScope(c)), NeedsFolder, ("Edit/Find", 1, 0));
         Add(A.ReplaceInFiles, ActionTitles.ReplaceInFiles, ActionGroups.Ide, c => ShowFindInFiles(replace: true, ExplorerScope(c)), NeedsFolder, ("Edit/Find", 1, 1));
-        Add(A.ExtendSelection, ActionTitles.ExtendSelection, ActionGroups.Editor, _ => ExtendSelection(), Refusals.NeedsFile, ("Edit", 2, 1));
-        Add(A.ShrinkSelection, ActionTitles.ShrinkSelection, ActionGroups.Editor, _ => ShrinkSelection(), Refusals.NeedsFile, ("Edit", 2, 2));
+        Add(A.ExtendSelection, ActionTitles.ExtendSelection, ActionGroups.Editor, c => ExtendSelection(c), Refusals.NeedsFile, ("Edit", 2, 1));
+        Add(A.ShrinkSelection, ActionTitles.ShrinkSelection, ActionGroups.Editor, c => ShrinkSelection(c), Refusals.NeedsFile, ("Edit", 2, 2));
         Add(A.MethodUp, ActionTitles.MethodUp, ActionGroups.Editor, _ => MoveToMember(down: false), WhyNoCSharpStructure, words: ["Previous Method", "Previous Member"]);
         Add(A.MethodDown, ActionTitles.MethodDown, ActionGroups.Editor, _ => MoveToMember(down: true), WhyNoCSharpStructure, words: ["Next Method", "Next Member"]);
         Add(A.NextUsage, ActionTitles.NextUsage, ActionGroups.Navigate, _ => MoveToUsage(next: true), Refusals.NeedsFile, words: ["Next Highlighted Usage"]);
@@ -350,13 +357,13 @@ public partial class MainWindow
             words: ["Type of Expression"]);
         Add(A.CollapseSelection, ActionTitles.CollapseSelection, ActionGroups.Editor, _ => CollapseSelection(), Refusals.NeedsFile, words: ["Fold Selection", "Folding"]);
         Add(A.CollapseBlock, ActionTitles.CollapseBlock, ActionGroups.Editor, _ => CollapseBlock(), Refusals.NeedsFile, words: ["Fold Block", "Folding"]);
-        Add(A.PasteFromHistory, ActionTitles.PasteFromHistory, ActionGroups.Editor, _ => IdeErrors.Observe(ShowPasteHistoryAsync()), c => Refusals.NeedsFile(c) ?? c.ReadOnlyWhy,
+        Add(A.PasteFromHistory, ActionTitles.PasteFromHistory, ActionGroups.Editor, c => IdeErrors.Observe(ShowPasteHistoryAsync(c.Editor)), c => Refusals.NeedsFile(c) ?? c.ReadOnlyWhy,
             words: ["Clipboard History", "Paste Multiple"]);
-        Add(A.CopyReference, ActionTitles.CopyReference, ActionGroups.Editor, _ => IdeErrors.Observe(CopyReferenceAsync()), Refusals.NeedsFile,
+        Add(A.CopyReference, ActionTitles.CopyReference, ActionGroups.Editor, c => IdeErrors.Observe(CopyReferenceAsync(c)), Refusals.NeedsFile,
             words: ["Copy Qualified Name", "Copy Fully Qualified Name"]);
         Add(A.CopyPathWithLine, ActionTitles.CopyPathWithLine, ActionGroups.Editor, c => IdeErrors.Observe(CopyAsync(PathWithLine(c)!)), WhyNotPathWithLine,
             words: ["Copy Path with Line Number", "Copy Line Reference", "Copy Location"]);
-        Add(A.ShowFilePath, ActionTitles.ShowFilePath, ActionGroups.Navigate, _ => Assist.ShowFilePath(TitleOf(A.ShowFilePath), Editors.Active!, ShowInFileManager), Refusals.NeedsFile,
+        Add(A.ShowFilePath, ActionTitles.ShowFilePath, ActionGroups.Navigate, c => Assist.ShowFilePath(TitleOf(A.ShowFilePath), c.File!, ShowInFileManager), Refusals.NeedsFile,
             words: ["Reveal", "Folder"]);
 
         Add(A.Back, ActionTitles.Back, ActionGroups.Navigate, _ => navigator.StepHistory(-1), _ => navigator.WhyNotStepHistory(-1), ("Navigate", 0, 0));

@@ -16,7 +16,7 @@ namespace Passenger.App.CSharp;
 internal sealed partial class CSharpAssist
 {
     /// <summary>The file shown's role, when it is a C# file of the server's.</summary>
-    internal AspireRole AspireRoleOfShown => context.Editors.Active is { } shown ? AspireRoleOf(shown) : AspireRole.None;
+    internal AspireRole AspireRoleOfShown => context.File is { } shown ? AspireRoleOf(shown) : AspireRole.None;
 
     /// <summary>What a C# file is to Aspire: an AppHost's, a service's, or neither.</summary>
     private AspireRole AspireRoleOf(OpenDocument document) =>
@@ -27,7 +27,7 @@ internal sealed partial class CSharpAssist
     private async Task<bool> StartAspireCompletion(LspDocument lsp, CancellationToken cancel)
     {
         int caret = context.Caret;
-        if (AspireRoleOfShown == AspireRole.None || context.Editors.Active is not { } document || !MayNameResource(caret))
+        if (AspireRoleOfShown == AspireRole.None || context.File is not { } document || !MayNameResource(caret))
         {
             return false;
         }
@@ -47,7 +47,7 @@ internal sealed partial class CSharpAssist
             return true;
         }
         // Typed on meanwhile: the server's list for the text as it stands, rather than none.
-        if (context.Editors.Active != document || document.Text.Version != version
+        if (context.File != document || document.Text.Version != version
             || help.Names.Count == 0 || help.Start is not { } start || help.End is not { } end)
         {
             return false;
@@ -241,7 +241,7 @@ internal sealed partial class CSharpAssist
         {
             return false;
         }
-        if (described is not { Name: { } old, Start: { } start } || context.Editors.Active != document || document.Text.Version != version)
+        if (described is not { Name: { } old, Start: { } start } || context.File != document || document.Text.Version != version)
         {
             return false;
         }

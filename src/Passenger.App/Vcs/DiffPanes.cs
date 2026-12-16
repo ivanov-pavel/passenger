@@ -28,7 +28,7 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
     public DiffView ForFile(Words name, FileDiff diff, TextDocument mine, OpenDocument? open, (Words Left, Words Right) titles,
         string leftPath, string rightPath, (string? Left, string? Right) places, MergeSide? noFile = null)
     {
-        DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath, Places = places };
+        DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath, Places = places, WorkingFile = open };
         foreach (CodeEditor side in (CodeEditor[])[view.Left, view.Right])
         {
             side.ContextMenuRequested += (_, at) => sideMenu(side, at);

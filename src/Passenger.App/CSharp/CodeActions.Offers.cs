@@ -126,7 +126,7 @@ internal sealed partial class CodeActions
     /// stands for.</summary>
     public Task ShowFixes(string id, Func<CodeAction, bool>? only = null, Words? title = null, IReadOnlyList<OwnRefactoring>? refactorings = null, Words? none = null)
     {
-        OpenDocument? file = context.Editors.Active;
+        OpenDocument? file = context.File;
         ListAsked asked = new(id, file, file is null ? default : Editor.Selections.Primary, file?.Text.Snapshot);
         if (listAsked is var (same, waited) && same == asked)
         {
@@ -136,7 +136,7 @@ internal sealed partial class CodeActions
             return waited;
         }
         // A list asked at another place lets the one still waiting go: it stands only while its place does.
-        LatestAsk.Ask ask = lists.Begin(() => context.Editors.Active is { } shown && shown == asked.File && Editor.Selections.Primary == asked.At
+        LatestAsk.Ask ask = lists.Begin(() => context.File is { } shown && shown == asked.File && Editor.Selections.Primary == asked.At
             && ReferenceEquals(shown.Text.Snapshot, asked.Text));
         Task listed = ShownAsync(asked, ask, only, title, refactorings, none);
         if (!listed.IsCompleted)
@@ -191,7 +191,7 @@ internal sealed partial class CodeActions
     private async Task<bool> ListedAsync(string id, LatestAsk.Ask asking, Func<CodeAction, bool>? only, Words? title, IReadOnlyList<OwnRefactoring>? refactorings,
         Words? none, (Point At, Action Closed)? clicked)
     {
-        if (context.Editors.Active is not { } file)
+        if (context.File is not { } file)
         {
             return false;
         }

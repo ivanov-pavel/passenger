@@ -17,7 +17,7 @@ internal sealed partial class GherkinAssist
     /// attribute and every step it binds are written anew as one command of Undo.</summary>
     public override bool Rename(int caret)
     {
-        if (context.Editors.Active is not { } document || Bdd is not { } bdd || (!IsFeature(document) && !PathNames.HasExtension(document.Path, [".cs"])))
+        if (context.File is not { } document || Bdd is not { } bdd || (!IsFeature(document) && !PathNames.HasExtension(document.Path, [".cs"])))
         {
             return false;
         }

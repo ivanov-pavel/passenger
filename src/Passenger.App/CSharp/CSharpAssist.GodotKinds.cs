@@ -39,7 +39,7 @@ internal sealed partial class CSharpAssist
     private const string KindCharacters = "/.-";
 
     /// <summary>Whether the file shown is a Godot project's C#.</summary>
-    private bool InGodotFile() => context.Editors.Active is { } shown && context.CSharp?.GodotOf?.Invoke(shown.Path) is not null;
+    private bool InGodotFile() => context.File is { } shown && context.CSharp?.GodotOf?.Invoke(shown.Path) is not null;
 
     /// <summary>Whether the caret is where a string of a kind is typed, so a quote typed there opens its list.</summary>
     private bool InGodotKind(int caret)
@@ -247,7 +247,7 @@ internal sealed partial class CSharpAssist
     private async Task<bool> ShowKindRename(OpenDocument document, int caret)
     {
         int version = document.Text.Version;
-        if (await GodotKindAtAsync(document, caret) is not { } named || context.Editors.Active != document || document.Text.Version != version)
+        if (await GodotKindAtAsync(document, caret) is not { } named || context.File != document || document.Text.Version != version)
         {
             return false;
         }

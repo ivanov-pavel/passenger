@@ -66,7 +66,7 @@ public partial class MainWindow
             Menus = [new MenuPlace("Code", 5, 0)],
             Words = ["duplicates", "duplicated code", "copy and paste"],
         });
-        actions.Add(new IdeAction(AppActions.FindClonesOfSelection, ActionTitles.FindClonesOfSelection, ActionGroups.Code, context => IdeErrors.Observe(FindSelectionClonesAsync()))
+        actions.Add(new IdeAction(AppActions.FindClonesOfSelection, ActionTitles.FindClonesOfSelection, ActionGroups.Code, context => IdeErrors.Observe(FindSelectionClonesAsync(context)))
         {
             WhyNot = context => Refusals.NeedsFile(context) ?? (context.File!.Language != Languages.Language.CSharp ? Refusals.NotCSharpStatements
                 : session.CSharp is null ? session.WhyNoCSharp : null),
@@ -128,13 +128,13 @@ public partial class MainWindow
 
     /// <summary>Find Clones of Selection: the statements the selection covers, or the one the caret is in, looked for across
     /// the solution.</summary>
-    private Task FindSelectionClonesAsync()
+    private Task FindSelectionClonesAsync(ActionContext context)
     {
-        if (Editors.Active is not { } active)
+        if (context.File is not { } active)
         {
             return Task.CompletedTask;
         }
-        CodeEditor editor = Editors.CodeEditor;
+        CodeEditor editor = context.Editor;
         TextSnapshot text = editor.Document.Snapshot;
         Selection chosen = editor.Selections.Primary;
         CloneRun asked = CloneSearch.Selection(active.Path, text, text.GetPosition(chosen.Start), text.GetPosition(chosen.End));

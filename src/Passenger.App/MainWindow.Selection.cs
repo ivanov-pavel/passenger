@@ -13,13 +13,13 @@ public partial class MainWindow
     private readonly Stack<SelectionSet> grownFrom = [];
     private SelectionSet? grownTo;
 
-    private void ExtendSelection()
+    private void ExtendSelection(ActionContext context)
     {
-        if (Editors.Active is not OpenDocument document)
+        if (context.File is not { } document)
         {
             return;
         }
-        CodeEditor editor = Editors.CodeEditor;
+        CodeEditor editor = context.Editor;
         SelectionSet now = editor.Selections;
         if (grownTo is null || !now.SameAs(grownTo))
         {
@@ -43,9 +43,9 @@ public partial class MainWindow
         editor.Selections = grownTo = wider;
     }
 
-    private void ShrinkSelection()
+    private void ShrinkSelection(ActionContext context)
     {
-        CodeEditor editor = Editors.CodeEditor;
+        CodeEditor editor = context.Editor;
         if (grownTo is null || grownFrom.Count == 0 || !editor.Selections.SameAs(grownTo))
         {
             grownFrom.Clear();

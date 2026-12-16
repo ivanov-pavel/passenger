@@ -494,6 +494,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// version's as git writes it, or null for a side whose lines are neither (a Local History version, a clone's lines).</summary>
     public (string? Left, string? Right) Places { get; init; }
 
+    /// <summary>The open file whose own text the editable right side is, which its edits change and which language help
+    /// answers for; null where its right side is a copy or a version of its own, read-only.</summary>
+    public Workspace.OpenDocument? WorkingFile { get; init; }
+
     /// <summary>Jump to Source asked for, by F4, the toolbar's button or its action.</summary>
     public event EventHandler? SourceRequested;
 

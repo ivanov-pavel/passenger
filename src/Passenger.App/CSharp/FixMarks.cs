@@ -274,7 +274,7 @@ internal sealed class FixMarks
             }
             // Nothing is offered in plain text, so no key there starts a pause.
             if (owner.Shown != FixesMarked.Never && editor == owner.context.Editor && !editor.IsReadOnly && !toggled
-                && owner.context.Editors.Active is { } file && file.Language != Languages.Language.PlainText)
+                && owner.context.File is { } file && file.Language != Languages.Language.PlainText)
             {
                 (rest ??= new Debounce(TypingPauses.Fixes, () => AskAsync(atOnce: false))).Restart();
                 return;
@@ -302,7 +302,7 @@ internal sealed class FixMarks
             {
                 return;
             }
-            if (owner.context.Editors.Active is not { OfNoFile: false } file || editor.Document != file.Text || editor.IsInSnippet || owner.completing)
+            if (owner.context.File is not { OfNoFile: false } file || editor.Document != file.Text || editor.IsInSnippet || owner.completing)
             {
                 Hide();
                 return;
