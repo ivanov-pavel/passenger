@@ -105,8 +105,8 @@
                     <app:MainMenuPlace Name="MainMenuPlace">
                         <Button Name="MenuButton" Click="OnMenuClicked" />
                     </app:MainMenuPlace>
-                    <!-- The project's and the branch's widgets, at their least, hold about eight letters of their names beside
-                         their badge or icon and chevron, so each stays readable and the run's widgets give way next. -->
+                    <!-- The project's, repository's and branch's widgets, at their least, hold about eight letters of their
+                         names beside their badge or icon and chevron, so each stays readable and the run's widgets give way next. -->
                     <Button Name="ProjectButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static app:WindowWords.ProjectWidgetTip}" Click="OnProjectClicked">
                         <DockPanel>
                             <Border Name="ProjectBadge" Classes="initials small" DockPanel.Dock="Left" IsVisible="False">
@@ -117,13 +117,11 @@
                                        MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
-                    <!-- The repository's widget, shown while the folder holds several: its name, badge and chevron, the
+                    <!-- The repository's widget, shown while the folder holds several: its Git icon, name and chevron, the
                          one choice the Commit window and Git log both show. -->
                     <Button Name="RepositoryButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static vcs:VcsWords.ThisRepository}" Click="OnRepositoryClicked" IsVisible="False">
                         <DockPanel>
-                            <Border Name="RepositoryBadge" Classes="initials small" DockPanel.Dock="Left" IsVisible="False">
-                                <TextBlock Name="RepositoryBadgeText" Classes="badgeText" />
-                            </Border>
+                            <PathIcon DockPanel.Dock="Left" Classes="lead" Data="{DynamicResource Icon.Branch}" />
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
                             <TextBlock Name="RepositoryName" Classes="projectName" VerticalAlignment="Center"
                                        MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />

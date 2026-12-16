@@ -20,7 +20,7 @@ public partial class MainWindow
     /// detached head or a branch that tracks none.</summary>
     private void ShowGitStatus()
     {
-        VcsController vcs = session.Vcs;
+        VcsController vcs = SelectedRepository;
         bool tree = vcs.Repository is not null;
         GitBranchButton.IsVisible = tree;
         GitBranchText[ShownWords.TextProperty] = BranchWords;
@@ -51,9 +51,10 @@ public partial class MainWindow
     /// below. Null, said, where the branch tracks none.</summary>
     public GitLogView? CompareWithUpstream()
     {
-        if (session.Vcs.Branch is not { } branch || session.Vcs.Upstream is not { } upstream)
+        VcsController vcs = SelectedRepository;
+        if (vcs.Branch is not { } branch || vcs.Upstream is not { } upstream)
         {
-            status.Text = (session.Vcs.Branch is { } untracked ? Refusals.Untracked(untracked) : VcsWords.DetachedTracksNone);
+            status.Text = (vcs.Branch is { } untracked ? Refusals.Untracked(untracked) : VcsWords.DetachedTracksNone);
             return null;
         }
         string current = $"refs/heads/{branch}";
