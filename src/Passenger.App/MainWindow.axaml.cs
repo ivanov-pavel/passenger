@@ -94,7 +94,7 @@ public partial class MainWindow : IdeWindow
         windowKeys.Attach(this);
         foreach (Action add in (Action[])
         [
-            AddActions, AddTitleBar, AddWelcome, AddChords, AddToolWindows, AddToolTabs, ShowActionWork, AddVcs, AddTerminal, AddSettings,
+            AddActions, AddTitleBar, AddWelcome, AddChords, AddToolWindows, AddToolTabs, ShowActionWork, AddVcs, AddAutoFetch, AddTerminal, AddSettings,
             AddActiveEditor, AddFolding, AddClipboard, AddCompilationSymbols, AddPackages, AddProfiler, AddLiveTree, AddBreadcrumbs, AddBookmarks,
             AddGamePane, AddEndpoints, AddGodotEditor, AddGodotProject, AddGodotExport, AddUnity, AddUnityPackage, AddDotnet, AddPassengerCommand, AddTrust, AddRoutes, AddSteps,
             AddStepLibrary, AddCoverage, AddContinuousTesting, AddRequestMarks, AddRequests, AddMigrations, AddDatabase, AddContainers, AddRunMarks,

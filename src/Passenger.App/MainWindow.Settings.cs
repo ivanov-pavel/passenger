@@ -254,6 +254,7 @@ public partial class MainWindow
             OfferAgents();
         }
         WatchUpdates(next.CheckForUpdates);
+        WatchAutoFetch();
         FollowInDiscord();
         session.Debug.JustMyCode = next.JustMyCode;
         session.Debug.CallsASecond = next.RecordedCallsASecond;

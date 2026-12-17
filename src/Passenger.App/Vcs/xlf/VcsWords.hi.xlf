@@ -97,6 +97,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {कमिट हुआ} one {# फ़ाइल कमिट हुई} other {# फ़ाइलें कमिट हुईं}}: {message}</target>
         <note>What a commit did; {message} is the commit message's first line.</note>
       </trans-unit>
+      <trans-unit id="CommittedUpstreamAhead">
+        <source>{committed}; {upstream} has moved ahead by {count, plural, one {# commit} other {# commits}}: Update Project brings {count, plural, one {it} other {them}} in</source>
+        <target state="new">{committed}; {upstream} has moved ahead by {count, plural, one {# commit} other {# commits}}: Update Project brings {count, plural, one {it} other {them}} in</target>
+        <note>What a commit made when its branch's upstream has commits the branch lacks says in the status bar, a warning with a click to Update Project; {committed} is what the commit did (1 file committed: Message); {upstream} is the upstream's name (origin/main); {count} is the commits the branch lacks.</note>
+      </trans-unit>
       <trans-unit id="CommittedMovesFirst">
         <source>{moves, plural, one {# move} other {# moves}} committed, then {count, plural, =0 {the rest committed} one {# file committed} other {# files committed}}: {message}</source>
         <target state="translated" state-qualifier="leveraged-mt">{moves, plural, one {# मूव कमिट हुआ} other {# मूव कमिट हुए}}, फिर {count, plural, =0 {बाकी कमिट हुआ} one {# फ़ाइल कमिट हुई} other {# फ़ाइलें कमिट हुईं}}: {message}</target>

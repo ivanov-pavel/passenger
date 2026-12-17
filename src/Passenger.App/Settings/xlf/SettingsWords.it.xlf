@@ -1127,6 +1127,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Ogni programma eseguito dall’IDE (git, dotnet, i server) viene scritto in passenger.log con il codice di uscita e la durata. Altrimenti, solo quelli che non riescono o impiegano un secondo o più.</target>
         <note>Settings row note: LogEveryProgram.</note>
       </trans-unit>
+      <trans-unit id="AutoFetchLabel">
+        <source>Fetch remotes automatically</source>
+        <target state="new">Fetch remotes automatically</target>
+        <note>Settings row label: AutoFetch, a check box followed by a number of minutes.</note>
+      </trans-unit>
+      <trans-unit id="AutoFetchWords">
+        <source>auto fetch autofetch automatic background remotes interval minutes git vcs</source>
+        <target state="new">auto fetch autofetch automatic background remotes interval minutes git vcs</target>
+        <note>Settings' search: the words that find the row “Fetch remotes automatically”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="AutoFetchNote">
+        <source>Fetches every remote of the folder's repositories, its own and those inside it, in the background at this interval, so the status bar shows how many commits the branch's upstream has that it lacks and a commit made while it does says so. Off, nothing is fetched in the background.</source>
+        <target state="new">Fetches every remote of the folder's repositories, its own and those inside it, in the background at this interval, so the status bar shows how many commits the branch's upstream has that it lacks and a commit made while it does says so. Off, nothing is fetched in the background.</target>
+        <note>Settings row note: AutoFetch.</note>
+      </trans-unit>
+      <trans-unit id="AutoFetchOff">
+        <source>Fetch remotes automatically is off</source>
+        <target state="new">Fetch remotes automatically is off</target>
+        <note>Why the auto-fetch interval is greyed: the box beside it, that remotes are fetched in the background, is off.</note>
+      </trans-unit>
       <trans-unit id="OpenDiffsInLabel">
         <source>Open diffs in</source>
         <target state="translated" state-qualifier="leveraged-mt">Apri i diff in</target>

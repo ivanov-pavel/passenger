@@ -560,6 +560,8 @@ public static class Declared
     public static readonly ToggleSetting TerminalCopyOnSelection = new(s => s.TerminalCopyOnSelection, (s, v) => s with { TerminalCopyOnSelection = v },
         new(D.TerminalPage, SettingsWords.TerminalCopyOnSelectionLabel, SettingsWords.TerminalCopyOnSelectionWords));
 
+    public static readonly NumberSetting AutoFetchMinutes = new(s => s.AutoFetchMinutes, (s, v) => s with { AutoFetchMinutes = (int)v }, 1, 24 * 60, 1);
+
     public static readonly ChoiceSetting<DiffPlace> OpenDiffsIn = new(s => s.OpenDiffsIn, (s, v) => s with { OpenDiffsIn = v },
         [(DiffPlace.Tab, SettingsWords.OpenDiffsInTabChoice), (DiffPlace.Window, SettingsWords.OpenDiffsInWindowChoice)],
         new(D.VersionControlPage, SettingsWords.OpenDiffsInLabel, SettingsWords.OpenDiffsInWords,

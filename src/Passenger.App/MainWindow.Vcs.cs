@@ -271,9 +271,16 @@ public partial class MainWindow
             next.FileChecks.WorkingTreeChanged();
         });
         vcs.ConflictsFound += (_, _) => WhileBound(next, () => ShowConflicts());
+        vcs.CommittedBehind += (_, behind) => WhileBound(next, () => NotifyCommittedBehind(vcs, behind));
         next.RepositoriesChanged += (_, _) => WhileBound(next, () => FollowOthers(next));
         OnVcsChanged();
     }
+
+    /// <summary>A commit's branch is behind its upstream as last fetched: the status bar warns with what the commit did
+    /// and how far the upstream moved ahead, a click on it updating that repository.</summary>
+    private void NotifyCommittedBehind(VcsController vcs, (Words Committed, int Behind, string Upstream) behind) =>
+        status.Say(VcsWords.CommittedUpstreamAhead(behind.Committed, Words.Verbatim(behind.Upstream), behind.Behind), Run.ProblemSeverity.Warning,
+            new StatusPlace(ActionTitles.UpdateProject.TrimmedEnd('…'), () => IdeErrors.Observe(vcs.UpdateAsync())));
 
     private void OnVcsChanged()
     {
@@ -334,6 +341,7 @@ public partial class MainWindow
             other.ChooseRemote = ChooseRemoteAsync;
             other.AskGit = AskGitAsync;
             other.Message += (_, message) => WhileBound(next, () => status.Text = message);
+            other.CommittedBehind += (_, behind) => WhileBound(next, () => NotifyCommittedBehind(other, behind));
             other.Changed += (_, _) => WhileBound(next, () => OnVcsChanged());
         }
         VcsController[] repositories = [next.Vcs, .. next.Others];

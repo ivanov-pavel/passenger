@@ -278,6 +278,10 @@ public sealed class VcsController : IDisposable
     /// when it did, never for a save.</summary>
     public event EventHandler? HistoryChanged;
 
+    /// <summary>A commit was made while the branch's upstream, as last fetched, has commits the branch lacks: what the
+    /// commit did, how many commits behind it is, and the upstream's name.</summary>
+    public event EventHandler<(Words Committed, int Behind, string Upstream)>? CommittedBehind;
+
     /// <summary>The refs' hash, HEAD's commit and the linked worktrees (<see cref="Git.LinkedWorktreesStamp"/>) as the
     /// history was last read: a worktree made, removed or checked out anew moves no ref, yet the branches and the log list it.</summary>
     private (UInt128 Refs, string? Head, string Worktrees)? knownHistory;
@@ -1172,6 +1176,10 @@ public sealed class VcsController : IDisposable
             Words firstLine = Words.Verbatim(ChildResult.FirstLineOf(message));
             VcsOutcome done = Report(true, moved.Count > 0 ? VcsWords.CommittedMovesFirst(moved.Count, chosen.Count, firstLine) : VcsWords.Committed(chosen.Count, firstLine));
             await RefreshAsync();
+            if (Divergence is { Behind: > 0 } apart && Upstream is { } upstream)
+            {
+                CommittedBehind?.Invoke(this, (done.Said, apart.Behind, upstream));
+            }
             return new CommitResult(done, made, null) { Moves = first };
         }, refused => new CommitResult(refused, null, null));
         // Pushed once the commit has let go of the tree and ended its work, so a remote that does not answer holds neither.
@@ -1388,6 +1396,41 @@ public sealed class VcsController : IDisposable
             : Report(fetched.Succeeded, fetched.Succeeded ? VcsWords.FetchedAll : VcsWords.FetchFailed(fetched.Said));
     }
 
+    /// <summary>Auto-fetch: every remote fetched in the background, without asking a login or saying its outcome, then the
+    /// status and history read again where the repository is still this one; skipped where the folder is not trusted, a
+    /// change to the tree or another fetch is under way, or the repository is gone. Whether it fetched.</summary>
+    public async Task<bool> AutoFetchAsync(CancellationToken cancel = default)
+    {
+        UiThread.Check();
+        if (git is not { } repository || WhyNotRemote is not null || IsBusy || Work?.Of(AppActions.Fetch) is not null)
+        {
+            return false;
+        }
+        if (Busy(AppActions.Fetch, VcsWords.FetchingAll, out Working? work, stoppable: true) is not null)
+        {
+            return false;
+        }
+        using Working? held = work;
+        GitResult? fetched;
+        using (CancellationTokenSource stopping = CancellationTokenSource.CreateLinkedTokenSource(work?.Stopping ?? CancellationToken.None, cancel))
+        {
+            try
+            {
+                fetched = await RemoteAsync(work, (_, asker) => repository.FetchAsync(stopping.Token, asker), ask: false);
+            }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested || work?.IsStopped == true)
+            {
+                return false;
+            }
+        }
+        if (fetched is not { Succeeded: true } || git != repository || cancel.IsCancellationRequested)
+        {
+            return false;
+        }
+        await RefreshAsync();
+        return true;
+    }
+
     /// <summary>Why Update Submodules cannot run: no repository, a folder not trusted (it reaches remotes and checks out
     /// what they hold), or no submodule declared; null where it can.</summary>
     public Words? WhyNotUpdateSubmodules => git is null ? NoRepository : WhyNotRemote ?? (Submodules.Count == 0 ? Refusals.NoSubmodules : null);
@@ -1460,11 +1503,12 @@ public sealed class VcsController : IDisposable
 
     /// <summary>What git said of a remote, its words masked as every secret is (a password the person typed among them),
     /// or null once Stop ended it with all it started (a remote that stopped answering). What git asks on the way (a login,
-    /// a key's passphrase) goes to the window, for the person or the agent's call this flow serves (<see cref="AskGit"/>).</summary>
-    private async Task<GitResult?> RemoteAsync(Working? work, Func<CancellationToken, GitAsker?, Task<GitResult>> run)
+    /// a key's passphrase) goes to the window, for the person or the agent's call this flow serves (<see cref="AskGit"/>),
+    /// unless <paramref name="ask"/> is false, as a background fetch asks nobody.</summary>
+    private async Task<GitResult?> RemoteAsync(Working? work, Func<CancellationToken, GitAsker?, Task<GitResult>> run, bool ask = true)
     {
         CancellationToken stopping = work?.Stopping ?? CancellationToken.None;
-        GitAsker? asker = Asker();
+        GitAsker? asker = ask ? Asker() : null;
         try
         {
             GitResult said = await run(stopping, asker);

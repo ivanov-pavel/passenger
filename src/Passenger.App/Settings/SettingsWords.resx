@@ -912,6 +912,22 @@
     <value>Each program the IDE runs (git, dotnet, the servers) is written to passenger.log with its exit code and time. Otherwise only those that fail or take a second or more are.</value>
     <comment>Settings row note: LogEveryProgram.</comment>
   </data>
+  <data name="AutoFetchLabel" xml:space="preserve">
+    <value>Fetch remotes automatically</value>
+    <comment>Settings row label: AutoFetch, a check box followed by a number of minutes.</comment>
+  </data>
+  <data name="AutoFetchWords" xml:space="preserve">
+    <value>auto fetch autofetch automatic background remotes interval minutes git vcs</value>
+    <comment>Settings' search: the words that find the row “Fetch remotes automatically”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="AutoFetchNote" xml:space="preserve">
+    <value>Fetches every remote of the folder's repositories, its own and those inside it, in the background at this interval, so the status bar shows how many commits the branch's upstream has that it lacks and a commit made while it does says so. Off, nothing is fetched in the background.</value>
+    <comment>Settings row note: AutoFetch.</comment>
+  </data>
+  <data name="AutoFetchOff" xml:space="preserve">
+    <value>Fetch remotes automatically is off</value>
+    <comment>Why the auto-fetch interval is greyed: the box beside it, that remotes are fetched in the background, is off.</comment>
+  </data>
   <data name="OpenDiffsInLabel" xml:space="preserve">
     <value>Open diffs in</value>
     <comment>Settings row label: OpenDiffsIn.</comment>
