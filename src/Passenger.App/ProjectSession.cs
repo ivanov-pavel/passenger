@@ -1860,7 +1860,7 @@ public sealed class ProjectSession : IAsyncDisposable
             other.LookFirst = paths => LookFirstAsync(other, paths);
             other.Changed += (_, _) => HeldBack.Follow(other);
             others.Add(other);
-            await other.OpenAsync(tree.Root);
+            await other.OpenAsync(tree.Root, ownGitHeard: false);
         }
         foreach ((OpenDocument document, VcsController was) in following.ToList())
         {
