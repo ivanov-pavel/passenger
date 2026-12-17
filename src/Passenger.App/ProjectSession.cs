@@ -1654,7 +1654,7 @@ public sealed class ProjectSession : IAsyncDisposable
             other.Activity = name => LocalHistory?.During(name.Shown);
             other.LookFirst = paths => LocalHistory?.LookBeforeAsync(paths) ?? Task.CompletedTask;
             others.Add(other);
-            await other.OpenAsync(tree.Root);
+            await other.OpenAsync(tree.Root, ownGitHeard: false);
         }
         foreach ((OpenDocument document, VcsController was) in following.ToList())
         {

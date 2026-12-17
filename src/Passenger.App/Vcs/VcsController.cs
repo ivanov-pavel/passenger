@@ -47,6 +47,9 @@ public sealed class VcsController : IDisposable
     private HashSet<string> untracked = new(PathNames.Comparer);
 
     private Git? git;
+    /// <summary>Whether the open folder's watcher hears this repository's own .git; false for another repository inside
+    /// the open folder, whose own .git the folder's watcher passes over.</summary>
+    private bool ownGitHeard = true;
     private int opened;
     private TaskCompletionSource? opening;
 
@@ -348,8 +351,10 @@ public sealed class VcsController : IDisposable
     /// after a folder opens waits for that rather than hearing there is none.</summary>
     public Task Opened => opening?.Task ?? Task.CompletedTask;
 
-    /// <summary>Finds the folder's working tree and reads it; a folder in none leaves the window without Git.</summary>
-    public async Task OpenAsync(string folder)
+    /// <summary>Finds the folder's working tree and reads it; a folder in none leaves the window without Git.
+    /// <paramref name="ownGitHeard"/> is false for another repository inside the open folder, whose own .git there the
+    /// folder's watcher passes over, so that this one watches it.</summary>
+    public async Task OpenAsync(string folder, bool ownGitHeard = true)
     {
         UiThread.Check();
         int generation = ++opened;
@@ -365,7 +370,7 @@ public sealed class VcsController : IDisposable
                 return;
             }
             foundTrusted = trusted;
-            Take(folder, found);
+            Take(folder, found, ownGitHeard);
         }
         catch (OperationCanceledException) when (leaving.IsCancellationRequested)
         {
@@ -387,7 +392,7 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>What a lookup found becomes the window's working tree, read from the start.</summary>
-    private void Take(string folder, GitLookup found)
+    private void Take(string folder, GitLookup found, bool ownGitHeard)
     {
         git = found.Tree;
         if (git is not null)
@@ -397,7 +402,8 @@ public sealed class VcsController : IDisposable
         Refused = found.Refused;
         GitMissing = found.Missing;
         lookIn = folder;
-        WatchGit(folder);
+        this.ownGitHeard = ownGitHeard;
+        WatchGit(folder, ownGitHeard);
         historyHeard = git is not null;
         heads.Clear();
         textsOf = null;
@@ -408,8 +414,8 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>Watches Git's folders the folder watcher does not: Git's folder and its common folder, wherever they are but
-    /// the open folder's .git.</summary>
-    private void WatchGit(string folder)
+    /// the open folder's .git where the open folder's watcher hears it (<paramref name="ownGitHeard"/>).</summary>
+    private void WatchGit(string folder, bool ownGitHeard)
     {
         Unwatch();
         if (git is not { } repository)
@@ -417,7 +423,8 @@ public sealed class VcsController : IDisposable
             return;
         }
         string own = Path.Join(folder, ".git");
-        foreach (string state in new[] { repository.GitDir, repository.CommonDir }.Distinct(PathNames.Comparer).Where(d => !PathNames.Same(d, own)))
+        foreach (string state in new[] { repository.GitDir, repository.CommonDir }.Distinct(PathNames.Comparer)
+            .Where(d => !ownGitHeard || !PathNames.Same(d, own)))
         {
             GitWatcher watcher = new(state, Watching);
             watcher.Moved += (_, _) =>
@@ -850,7 +857,7 @@ public sealed class VcsController : IDisposable
         {
             return false;
         }
-        Take(folder, found);
+        Take(folder, found, ownGitHeard);
         return true;
     }
 
