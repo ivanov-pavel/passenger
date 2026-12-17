@@ -569,6 +569,7 @@ public sealed partial class SettingsDialog : IdeWindow
             },
             [Declared.VimKeysToKeymap] = () => Add(Declared.VimKeysToKeymap, () => Declared.VimKeysToKeymap.Box(Working, Change, stroke => KeymapDoes(actions, stroke))),
             [Declared.IdleSeconds] = AddSaveWhenIdle,
+            [Declared.AutoFetchMinutes] = AddAutoFetch,
             [Declared.ShowBuildResults] = () =>
             {
                 AddBuildWindow();
@@ -694,6 +695,14 @@ public sealed partial class SettingsDialog : IdeWindow
         CheckBox idle = Check(Working.SaveWhenIdle, v => Change(s => s with { SaveWhenIdle = v }));
         return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { idle, NumberSetting.WithUnit(seconds, SettingsWords.UnitSeconds) } };
     }, SettingsWords.SaveWhenIdleWords);
+
+    /// <summary>Whether remotes are fetched in the background and after how many minutes, greyed, saying why, while it is off.</summary>
+    private void AddAutoFetch() => Add(VersionControlPage, SettingsWords.AutoFetchLabel, () =>
+    {
+        NumericUpDown minutes = Following(SettingsWords.AutoFetchLabel, Declared.AutoFetchMinutes.Box(Working, Change), new SettingWhen(s => s.AutoFetch, SettingsWords.AutoFetchOff));
+        CheckBox fetch = Check(Working.AutoFetch, v => Change(s => s with { AutoFetch = v }));
+        return new StackPanel { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal, Children = { fetch, NumberSetting.WithUnit(minutes, SettingsWords.UnitMinutes) } };
+    }, SettingsWords.AutoFetchWords, SettingsWords.AutoFetchNote);
 
     /// <summary>Whether the Build window opens on a build, and on one another action asks for, greyed, saying why, while the
     /// first is off.</summary>

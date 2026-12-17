@@ -565,6 +565,13 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// own Settings and Soft-Wrap's keys turning it for that view alone.</summary>
     public bool DiffSoftWrap { get; init; }
 
+    /// <summary>Whether every remote of the folder's repositories, its own and those inside it, is fetched in the
+    /// background every <see cref="AutoFetchMinutes"/> minutes. On at first.</summary>
+    public bool AutoFetch { get; init; } = true;
+
+    /// <summary>How many minutes between background fetches of the folder's repositories: 5 at first, from one minute to a day.</summary>
+    public int AutoFetchMinutes { get; init; } = 5;
+
     /// <summary>Where a diff opens (Show Diff, Compare With, a commit's file in the log, Compare Files): a tab of the
     /// editors at first, or a window of its own over the IDE's.</summary>
     public DiffPlace OpenDiffsIn { get; init; } = DiffPlace.Tab;
