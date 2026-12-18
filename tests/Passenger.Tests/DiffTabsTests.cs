@@ -422,7 +422,7 @@ public sealed class DiffTabsTests : IDisposable
         SettingsDialog dialog = window.ShowSettings();
         Ui.Settle();
         dialog.Page = SettingsDialog.VersionControlPage;
-        Assert.Equal(["Fetch remotes automatically", "Open diffs in", "Highlighting differences", "Soft-wrap diffs and merges", "Uncommitted changes at a checkout"], dialog.Shown);
+        Assert.Equal(["Fetch remotes automatically", "Open diffs in", "Highlighting differences", "Soft-wrap diffs and merges", "Hide unchanged lines", "Lines shown around changes", "Uncommitted changes at a checkout"], dialog.Shown);
         dialog.Change(s => s with { OpenDiffsIn = DiffPlace.Tab });
         dialog.Ok();
         Ui.Settle();

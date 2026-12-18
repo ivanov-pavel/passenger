@@ -202,6 +202,10 @@ public partial class MainWindow
         {
             MoveDiffs(next.OpenDiffsIn);
         }
+        if (next.DiffContextLines != before.DiffContextLines)
+        {
+            FollowDiffContext(next.DiffContextLines);
+        }
         chordWait.Interval = TimeSpan.FromSeconds(next.ChordWaitSeconds);
         Explorer.NestFiles = next.NestFiles;
         Explorer.OpensOnClick = next.OpenFilesWithSingleClick;

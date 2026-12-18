@@ -1157,6 +1157,41 @@
         <target state="translated" state-qualifier="leveraged-mt">Yeni bir fark veya birleştirmenin, bölmelerinden geniş satırları kaydırıp kaydırmadığı. Bir farkın veya birleştirmenin kendi Ayarlar’ı bunu yalnızca onun için değiştirir.</target>
         <note>Settings row note: DiffSoftWrap.</note>
       </trans-unit>
+      <trans-unit id="DiffHideUnchangedLabel">
+        <source>Hide unchanged lines</source>
+        <target state="new">Hide unchanged lines</target>
+        <note>Settings row label: DiffHideUnchanged.</note>
+      </trans-unit>
+      <trans-unit id="DiffHideUnchangedNote">
+        <source>Whether a new diff hides unchanged lines between changes, leaving the set number of lines around each change and a marker on each hidden stretch that opens it; off at first. A diff's own Settings changes it for that one alone.</source>
+        <target state="new">Whether a new diff hides unchanged lines between changes, leaving the set number of lines around each change and a marker on each hidden stretch that opens it; off at first. A diff's own Settings changes it for that one alone.</target>
+        <note>Settings row note: DiffHideUnchanged.</note>
+      </trans-unit>
+      <trans-unit id="DiffHideUnchangedWords">
+        <source>diff hide hidden collapse collapsed unchanged lines fragments context folded git vcs</source>
+        <target state="new">diff hide hidden collapse collapsed unchanged lines fragments context folded git vcs</target>
+        <note>Settings' search: the words that find the row “Hide unchanged lines”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="DiffHideUnchangedOff">
+        <source>Hide unchanged lines is off</source>
+        <target state="new">Hide unchanged lines is off</target>
+        <note>Why the lines shown around changes row is greyed: Hide unchanged lines is off.</note>
+      </trans-unit>
+      <trans-unit id="DiffContextLinesLabel">
+        <source>Lines shown around changes</source>
+        <target state="new">Lines shown around changes</target>
+        <note>Settings row label: DiffContextLines, a number box followed by UnitLines (how many unchanged lines stay visible before and after each change while unchanged lines are hidden).</note>
+      </trans-unit>
+      <trans-unit id="DiffContextLinesNote">
+        <source>How many unchanged lines before and after each change stay visible when a diff hides unchanged lines, three at first. Zero hides as many as folding allows. Changing it hides the diffs open afresh.</source>
+        <target state="new">How many unchanged lines before and after each change stay visible when a diff hides unchanged lines, three at first. Zero hides as many as folding allows. Changing it hides the diffs open afresh.</target>
+        <note>Settings row note: DiffContextLines.</note>
+      </trans-unit>
+      <trans-unit id="DiffContextLinesWords">
+        <source>diff hide hidden unchanged lines context around changes before after count lines folded git vcs</source>
+        <target state="new">diff hide hidden unchanged lines context around changes before after count lines folded git vcs</target>
+        <note>Settings' search: the words that find the row “Lines shown around changes”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">
         <source>Uncommitted changes at a checkout</source>
         <target state="translated" state-qualifier="leveraged-mt">Kullanıma almada commit edilmemiş değişiklikler</target>
@@ -2436,6 +2471,11 @@
         <source>Stash them</source>
         <target state="translated" state-qualifier="leveraged-mt">Stash’le</target>
         <note>Settings | Uncommitted changes at a checkout: the name of the choice Stash.</note>
+      </trans-unit>
+      <trans-unit id="UnitLines">
+        <source>lines</source>
+        <target state="new">lines</target>
+        <note>Settings: the unit after a number of lines (unchanged lines shown around each change in a diff).</note>
       </trans-unit>
       <trans-unit id="UnitSeconds">
         <source>seconds</source>

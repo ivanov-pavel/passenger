@@ -7,7 +7,8 @@ namespace Passenger.App.Vcs;
 /// (<see cref="OpenDocument.Diff"/>), so it is never its file's tab, and each group showing it makes its own view. It holds
 /// open the file its right side edits, and closes with that file's last tab or once the file closes for good. Asked again,
 /// it takes what the diff is now. One the Commit window opened follows the file chosen there (<see cref="Follows"/>).
-/// Soft-Wrap is the tab's: every view it makes wraps as its first did, or as the person last turned it in one.</summary>
+/// Soft-Wrap and hiding unchanged lines are the tab's: every view it makes wraps and hides as its first did, or as the
+/// person last turned it in one.</summary>
 public sealed class DiffTab : IDiffHost
 {
     private readonly EditorArea editors;
@@ -16,6 +17,9 @@ public sealed class DiffTab : IDiffHost
 
     /// <summary>Whether the tab's views wrap their lines, null until it has made one.</summary>
     private bool? wraps;
+
+    /// <summary>Whether the tab's views hide unchanged lines, null until it has made one.</summary>
+    private bool? hides;
 
     /// <param name="wire">What the window hangs on each view made (Jump to Source).</param>
     /// <param name="follows">Whether it follows the file chosen in the Commit window, until it is kept.</param>
@@ -52,6 +56,8 @@ public sealed class DiffTab : IDiffHost
         wire(view, this);
         view.SoftWrap = wraps ??= view.SoftWrap;
         view.SoftWrapChanged += (_, on) => Wrap(on);
+        view.HideUnchanged = hides ??= view.HideUnchanged;
+        view.HideUnchangedChanged += (_, on) => Hide(on);
         view.Right.SelectionChanged += (_, _) => Caret = view.Right.Selections.Primary.Caret;
         view.Edited += (_, _) => Keep();
         return view;
@@ -66,6 +72,33 @@ public sealed class DiffTab : IDiffHost
             if (group.Active == Document && group.Diff is { } view)
             {
                 view.SoftWrap = on;
+            }
+        }
+    }
+
+    /// <summary>Hide Unchanged Lines turned in one of the tab's views: every group showing the tab hides alike, and the
+    /// views made after.</summary>
+    private void Hide(bool on)
+    {
+        hides = on;
+        foreach (Editors.EditorGroup group in editors.Groups)
+        {
+            if (group.Active == Document && group.Diff is { } view)
+            {
+                view.HideUnchanged = on;
+            }
+        }
+    }
+
+    /// <summary>The count of unchanged lines shown around changes turned in Settings: every view of the tab hides around
+    /// it afresh.</summary>
+    public void FollowContext(int lines)
+    {
+        foreach (Editors.EditorGroup group in editors.Groups)
+        {
+            if (group.Active == Document && group.Diff is { } view)
+            {
+                view.ContextLines = lines;
             }
         }
     }

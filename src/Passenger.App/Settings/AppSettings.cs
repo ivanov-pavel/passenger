@@ -565,6 +565,15 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// own Settings and Soft-Wrap's keys turning it for that view alone.</summary>
     public bool DiffSoftWrap { get; init; }
 
+    /// <summary>Whether a new diff hides unchanged lines between changes, keeping <see cref="DiffContextLines"/> lines
+    /// around each and a marker on each hidden stretch that opens it; off at first. A diff's own Settings changes it for
+    /// that diff alone.</summary>
+    public bool DiffHideUnchanged { get; init; }
+
+    /// <summary>How many unchanged lines before and after each change stay visible while a diff hides unchanged lines, 3 at
+    /// first, from none to fifty; changing it hides the diffs open afresh.</summary>
+    public int DiffContextLines { get; init; } = 3;
+
     /// <summary>Whether every remote of the folder's repositories, its own and those inside it, is fetched in the
     /// background every <see cref="AutoFetchMinutes"/> minutes. On at first.</summary>
     public bool AutoFetch { get; init; } = true;

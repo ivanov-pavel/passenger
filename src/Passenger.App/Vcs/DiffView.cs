@@ -16,9 +16,9 @@ namespace Passenger.App.Vcs;
 /// open, as Rollback Lines does to the change at the caret (<see cref="RollBackAtCaretAsync"/>); F7 and Shift+F7 (F8
 /// and Shift+F8 too off the Mac) go to the next and previous one; F4 asks for its file at the caret's line (Jump to
 /// Source); Settings (its keys <see cref="AppActions.DiffSettings"/>'s) chooses how differences are highlighted, by
-/// words at first, and whether the lines wrap (<see cref="SoftWrap"/>); Find searches the side with the caret
-/// (<see cref="ShowFind"/>). A side whose version has no such file (a file new since it, or gone) shows a pane saying
-/// so in place of its lines (<see cref="NoFile"/>). Made by <see cref="DiffPanes"/>.</summary>
+/// words at first, whether the lines wrap (<see cref="SoftWrap"/>) and whether unchanged lines between changes are hidden
+/// (<see cref="HideUnchanged"/>); Find searches the side with the caret (<see cref="ShowFind"/>). A side whose version has
+/// no such file shows a pane saying so in place of its lines (<see cref="NoFile"/>). Made by <see cref="DiffPanes"/>.</summary>
 public sealed class DiffView : DockPanel, IOwnKeys
 {
     /// <summary>How long editing pauses before the differences are worked out again.</summary>
@@ -48,6 +48,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>The last commit's text the left side shows, until the differences against it are shown.</summary>
     private string? headTaking;
     private DiffHighlighting highlighting;
+    /// <summary>How many unchanged lines before and after each change stay shown while the others are hidden.</summary>
+    private int contextLines = 3;
+    private bool hideUnchanged;
+    private bool syncingFolds;
     private int comparing;
     private int wording;
     private int separating;
@@ -133,6 +137,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
         Left.GotFocus += (_, _) => FollowFind(Left, opened: false);
         Right.GotFocus += (_, _) => FollowFind(Right, opened: false);
 
+        Left.FoldsToggled += (_, regions) => FollowFolds(Left, Right, regions);
+        Right.FoldsToggled += (_, regions) => FollowFolds(Right, Left, regions);
         Left.ScrollChanged += (_, _) => Follow(Left);
         Right.ScrollChanged += (_, _) => Follow(Right);
         rediff = new Debounce(RediffDelay, CompareAsync);
@@ -575,6 +581,44 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>Soft-Wrap turned, which whoever shows the diff keeps for the views it makes after.</summary>
     public event EventHandler<bool>? SoftWrapChanged;
 
+    /// <summary>Whether unchanged lines between changes are hidden, keeping <see cref="ContextLines"/> lines around each
+    /// change and a marker on each hidden stretch that opens it, as this diff alone: Settings starts a new diff with it.</summary>
+    public bool HideUnchanged
+    {
+        get => hideUnchanged;
+        set
+        {
+            if (value == hideUnchanged)
+            {
+                return;
+            }
+            hideUnchanged = value;
+            settings.ContextMenu = SettingsMenu();
+            ApplyHidden();
+            HideUnchangedChanged?.Invoke(this, value);
+        }
+    }
+
+    /// <summary>Hide Unchanged Lines turned, which a diff tab keeps for every view it makes and the views it is shown in.</summary>
+    public event EventHandler<bool>? HideUnchangedChanged;
+
+    /// <summary>How many unchanged lines before and after each change stay visible while the others are hidden, three at
+    /// first as Settings has it; changing it hides the diffs afresh.</summary>
+    public int ContextLines
+    {
+        get => contextLines;
+        set
+        {
+            value = Math.Max(0, value);
+            if (value == contextLines)
+            {
+                return;
+            }
+            contextLines = value;
+            ApplyHidden();
+        }
+    }
+
     /// <summary>The words marked inside each side's changed lines, once worked out.</summary>
     public InlineChanges Words => new(Left.InlineChanges, Right.InlineChanges);
 
@@ -737,7 +781,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
             : new ChangeMark(h.OldStart, h.OldCount, ChangeMarkKind.Modified))]);
         Right.SetChangeMarks(off ? [] : diff.Marks);
         Count();
-        bands.Refresh();
+        ApplyHidden();
         IdeErrors.Observe(ShowWordsAsync(diff));
         IdeErrors.Observe(ShowSeparatorsAsync(diff));
         if (ArriveAt != 0 && Hunks.Count > 0)
@@ -849,7 +893,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
         [(DiffHighlighting.Lines, VcsWords.HighlightLines), (DiffHighlighting.Words, VcsWords.HighlightWordsWay), (DiffHighlighting.Characters, VcsWords.HighlightCharacters),
             (DiffHighlighting.None, VcsWords.HighlightNone)];
 
-    /// <summary>The diff's settings: Highlighting Differences, the way in use ticked, and Soft-Wrap under it.</summary>
+    /// <summary>The diff's settings: Highlighting Differences, the way in use ticked, Soft-Wrap under it and Hide Unchanged
+    /// Lines under that.</summary>
     private ContextMenu SettingsMenu()
     {
         List<Control> items = [ToolWindows.ListMenus.Heading(VcsWords.HighlightingDifferences)];
@@ -859,7 +904,170 @@ public sealed class DiffView : DockPanel, IOwnKeys
         }
         items.Add(new Separator());
         items.Add(DiffLines.SoftWrapItem(softWrap, on => SoftWrap = on));
+        items.Add(ToolWindows.ListMenus.Toggle(VcsWords.HideUnchangedLines, hideUnchanged, on => HideUnchanged = on));
         return DiffLines.SettingsMenu(items);
+    }
+
+    /// <summary>Hides the unchanged lines between changes on both sides, keeping <see cref="ContextLines"/> lines around
+    /// each change and folding each stretch hidden under its line before with a marker of how many lines it hides; clears
+    /// them where hiding is off or there are no changes. A fold the person opened stays open while the count stays.</summary>
+    private void ApplyHidden()
+    {
+        if (!hideUnchanged || Hunks.Count == 0)
+        {
+            ClearHidden(Left);
+            ClearHidden(Right);
+            bands.Refresh();
+            PlaceHunkBoxes();
+            return;
+        }
+        bool[]? open = Left.FoldRegions.Count > 0 ? [.. Left.FoldRegions.Select(r => r.Folded)] : null;
+        (FoldRegion[] left, FoldRegion[] right) = HiddenRegions(Left.Document.Snapshot, Right.Document.Snapshot, shown.Hunks, contextLines);
+        if (open is not null && left.Length == right.Length && open.Length == left.Length)
+        {
+            for (int i = 0; i < open.Length; i++)
+            {
+                left[i] = left[i] with { Folded = open[i] };
+                right[i] = right[i] with { Folded = open[i] };
+            }
+        }
+        syncingFolds = true;
+        try
+        {
+            SetHidden(Left, left, LabelHidden(Left, left));
+            SetHidden(Right, right, LabelHidden(Right, right));
+        }
+        finally
+        {
+            syncingFolds = false;
+        }
+        bands.Refresh();
+        PlaceHunkBoxes();
+    }
+
+    /// <summary>The fold regions hiding each side's unchanged stretches around the changes, both sides in the same order so
+    /// one unfolded on either side is unfolded on the other; <paramref name="context"/> lines stay at each end of a stretch.</summary>
+    private static (FoldRegion[] Left, FoldRegion[] Right) HiddenRegions(TextSnapshot oldText, TextSnapshot newText, IReadOnlyList<DiffHunk> hunks,
+        int context)
+    {
+        List<FoldRegion> left = [];
+        List<FoldRegion> right = [];
+        int oldAt = 0;
+        int newAt = 0;
+        foreach (DiffHunk hunk in hunks)
+        {
+            AddGap(oldText, oldAt, hunk.OldStart - oldAt, context, left);
+            AddGap(newText, newAt, hunk.NewStart - newAt, context, right);
+            oldAt = hunk.OldStart + hunk.OldCount;
+            newAt = hunk.NewStart + hunk.NewCount;
+        }
+        AddGap(oldText, oldAt, ContentLines(oldText) - oldAt, context, left);
+        AddGap(newText, newAt, ContentLines(newText) - newAt, context, right);
+        return ([.. left], [.. right]);
+    }
+
+    /// <summary>Folds a stretch of <paramref name="length"/> unchanged lines from <paramref name="start"/> under the line
+    /// before the hidden middle, leaving <paramref name="context"/> lines shown at each end of the stretch; with no line
+    /// above at the file's start and no context, the first line stays shown as the fold's own.</summary>
+    private static void AddGap(TextSnapshot text, int start, int length, int context, List<FoldRegion> regions)
+    {
+        int hidden = length - (2 * context);
+        if (hidden <= 0)
+        {
+            return;
+        }
+        int hiddenStart = start + context;
+        int anchor = hiddenStart - 1;
+        int end = hiddenStart + hidden - 1;
+        if (hiddenStart == 0)
+        {
+            anchor = 0;
+            end = length - 1;
+            if (end < 1)
+            {
+                return;
+            }
+        }
+        if (end >= ContentLines(text) || anchor < 0)
+        {
+            return;
+        }
+        int from = text.GetLine(anchor).End;
+        int to = text.GetLine(end).End;
+        if (to <= from)
+        {
+            return;
+        }
+        regions.Add(new FoldRegion(from, to, FoldPlaceholder.Hidden, true));
+    }
+
+    /// <summary>The lines of <paramref name="text"/> the comparison counts, a break at the end ending the last line rather
+    /// than starting an empty one.</summary>
+    private static int ContentLines(TextSnapshot text) => text.Length == 0 ? 0 : text.LineCount - (text[text.Length - 1] == '\n' ? 1 : 0);
+
+    private static void SetHidden(CodeEditor side, IReadOnlyList<FoldRegion> regions, IReadOnlyList<LineAnnotation> labels)
+    {
+        side.SetFoldRegions(regions);
+        side.Decorations.SetLineAnnotations(labels);
+    }
+
+    private static void ClearHidden(CodeEditor side)
+    {
+        if (side.FoldRegions.Count > 0)
+        {
+            side.SetFoldRegions([]);
+        }
+        if (side.Decorations.LineAnnotations.Count > 0)
+        {
+            side.Decorations.SetLineAnnotations([]);
+        }
+    }
+
+    /// <summary>A marker after the line each folded stretch is hidden under, saying how many unchanged lines it hides.</summary>
+    private static LineAnnotation[] LabelHidden(CodeEditor side, IReadOnlyList<FoldRegion> regions)
+    {
+        TextSnapshot text = side.Document.Snapshot;
+        return [.. regions.Where(r => r.Folded).Select(r =>
+        {
+            int first = text.GetLineFromOffset(Math.Clamp(r.Start, 0, text.Length));
+            int last = text.GetLineFromOffset(Math.Clamp(r.End, 0, text.Length));
+            return new LineAnnotation(first, VcsWords.UnchangedLines(Math.Max(1, last - first)), LineAnnotationLook.Muted);
+        })];
+    }
+
+    /// <summary>One side's stretch opened or closed: the other side's same stretch turns alike, both marked afresh and
+    /// scrolled level.</summary>
+    private void FollowFolds(CodeEditor from, CodeEditor to, IReadOnlyList<FoldRegion> regions)
+    {
+        if (syncingFolds || !hideUnchanged || to.FoldRegions.Count != regions.Count)
+        {
+            return;
+        }
+        FoldRegion[] next = new FoldRegion[to.FoldRegions.Count];
+        bool changed = false;
+        for (int i = 0; i < next.Length; i++)
+        {
+            FoldRegion was = to.FoldRegions[i];
+            next[i] = was with { Folded = regions[i].Folded };
+            changed |= next[i].Folded != was.Folded;
+        }
+        syncingFolds = true;
+        try
+        {
+            SetHidden(from, regions, LabelHidden(from, regions));
+            if (changed)
+            {
+                SetHidden(to, next, LabelHidden(to, next));
+            }
+        }
+        finally
+        {
+            syncingFolds = false;
+        }
+        if (changed)
+        {
+            Follow(from);
+        }
     }
 
     /// <summary>Opens Settings' menu: how differences are highlighted, and whether lines wrap.</summary>
@@ -869,6 +1077,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// differences above it to the other's.</summary>
     private void Follow(CodeEditor from)
     {
+        if (syncingFolds)
+        {
+            return;
+        }
         bands.Refresh();
         PlaceHunkBoxes();
         if (following)
