@@ -952,6 +952,34 @@
     <value>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings changes it for that one alone.</value>
     <comment>Settings row note: DiffSoftWrap.</comment>
   </data>
+  <data name="DiffHideUnchangedLabel" xml:space="preserve">
+    <value>Hide unchanged lines</value>
+    <comment>Settings row label: DiffHideUnchanged.</comment>
+  </data>
+  <data name="DiffHideUnchangedNote" xml:space="preserve">
+    <value>Whether a new diff hides unchanged lines between changes, leaving the set number of lines around each change and a marker on each hidden stretch that opens it; off at first. A diff's own Settings changes it for that one alone.</value>
+    <comment>Settings row note: DiffHideUnchanged.</comment>
+  </data>
+  <data name="DiffHideUnchangedWords" xml:space="preserve">
+    <value>diff hide hidden collapse collapsed unchanged lines fragments context folded git vcs</value>
+    <comment>Settings' search: the words that find the row “Hide unchanged lines”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="DiffHideUnchangedOff" xml:space="preserve">
+    <value>Hide unchanged lines is off</value>
+    <comment>Why the lines shown around changes row is greyed: Hide unchanged lines is off.</comment>
+  </data>
+  <data name="DiffContextLinesLabel" xml:space="preserve">
+    <value>Lines shown around changes</value>
+    <comment>Settings row label: DiffContextLines, a number box followed by UnitLines (how many unchanged lines stay visible before and after each change while unchanged lines are hidden).</comment>
+  </data>
+  <data name="DiffContextLinesNote" xml:space="preserve">
+    <value>How many unchanged lines before and after each change stay visible when a diff hides unchanged lines, three at first. Zero hides as many as folding allows. Changing it hides the diffs open afresh.</value>
+    <comment>Settings row note: DiffContextLines.</comment>
+  </data>
+  <data name="DiffContextLinesWords" xml:space="preserve">
+    <value>diff hide hidden unchanged lines context around changes before after count lines folded git vcs</value>
+    <comment>Settings' search: the words that find the row “Lines shown around changes”, apart by spaces; add your language's own words for it.</comment>
+  </data>
   <data name="ChangesAtCheckoutLabel" xml:space="preserve">
     <value>Uncommitted changes at a checkout</value>
     <comment>Settings row label: ChangesAtCheckout.</comment>
@@ -1975,6 +2003,10 @@
   <data name="ChangesAtCheckoutStashChoice" xml:space="preserve">
     <value>Stash them</value>
     <comment>Settings | Uncommitted changes at a checkout: the name of the choice Stash.</comment>
+  </data>
+  <data name="UnitLines" xml:space="preserve">
+    <value>lines</value>
+    <comment>Settings: the unit after a number of lines (unchanged lines shown around each change in a diff).</comment>
   </data>
   <data name="UnitSeconds" xml:space="preserve">
     <value>seconds</value>

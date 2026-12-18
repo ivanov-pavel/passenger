@@ -575,6 +575,16 @@ public static class Declared
     public static readonly ToggleSetting DiffSoftWrap = new(s => s.DiffSoftWrap, (s, v) => s with { DiffSoftWrap = v },
         new(D.VersionControlPage, SettingsWords.DiffSoftWrapLabel, SettingsWords.DiffSoftWrapWords, SettingsWords.DiffSoftWrapNote));
 
+    public static readonly ToggleSetting DiffHideUnchanged = new(s => s.DiffHideUnchanged, (s, v) => s with { DiffHideUnchanged = v },
+        new(D.VersionControlPage, SettingsWords.DiffHideUnchangedLabel, SettingsWords.DiffHideUnchangedWords, SettingsWords.DiffHideUnchangedNote));
+
+    public static readonly NumberSetting DiffContextLines = new(s => s.DiffContextLines, (s, v) => s with { DiffContextLines = (int)v },
+        0, 50, 1,
+        new(D.VersionControlPage, SettingsWords.DiffContextLinesLabel, SettingsWords.DiffContextLinesWords, SettingsWords.DiffContextLinesNote)
+        {
+            When = new(s => s.DiffHideUnchanged, SettingsWords.DiffHideUnchangedOff),
+        }, SettingsWords.UnitLines);
+
     public static readonly ChoiceSetting<CheckoutChanges> ChangesAtCheckout = new(s => s.ChangesAtCheckout, (s, v) => s with { ChangesAtCheckout = v },
         [(CheckoutChanges.Ask, SettingsWords.ChangesAtCheckoutAskChoice), (CheckoutChanges.Bring, SettingsWords.ChangesAtCheckoutBringChoice), (CheckoutChanges.StashAndReturn, SettingsWords.ChangesAtCheckoutStashAndReturnChoice),
             (CheckoutChanges.Stash, SettingsWords.ChangesAtCheckoutStashChoice)],
