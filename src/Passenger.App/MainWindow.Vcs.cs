@@ -813,11 +813,12 @@ public partial class MainWindow
     private static Task<FileDiff> ComparedAsync(string before, TextSnapshot after) => BackgroundWork.Run(() => FileDiff.Compare(before, after));
 
     /// <summary>How the window's diffs and merges are made: Highlighting Differences as Settings has it, kept when a diff
-    /// changes it, each pane taking the editor's settings as the window's editors do, Soft-Wrap as Settings starts one,
-    /// whether unchanged lines are hidden and how many around each change stay shown, and a diff's sides their menu.</summary>
+    /// changes it, each pane taking the editor's settings as the window's editors do, Soft-Wrap and Show Whitespaces as
+    /// Settings starts one, whether unchanged lines are hidden and how many around each change stay shown, and a diff's
+    /// sides their menu.</summary>
     private DiffPanes Diffs => diffs ??= new(() => settings.DiffHighlighting, way => ApplySettings(settings with { DiffHighlighting = way }),
         pane => TakeEditorSettings(pane, EditorSettingsTaken.Look), () => settings.DiffSoftWrap, () => settings.DiffHideUnchanged,
-        () => settings.DiffContextLines, ShowDiffSideMenu);
+        () => settings.DiffContextLines, () => settings.ShowWhitespaces, ShowDiffSideMenu);
 
     /// <summary>A file on disk as Copy Path with Line names its lines.</summary>
     private string FilePlace(string path) => LinePlaces.OfFile(path, session.Folder);
@@ -836,6 +837,24 @@ public partial class MainWindow
         foreach (DiffWindow window in OwnedWindows.OfType<DiffWindow>())
         {
             window.View.HideUnchanged = hidden;
+        }
+    }
+
+    /// <summary>Show Whitespaces changed in Settings or its dialog's preview: every view of the open diff tabs, diff
+    /// windows and merge windows shows or hides whitespaces afresh.</summary>
+    private void FollowDiffWhitespaces(bool on)
+    {
+        foreach (Workspace.OpenDocument diff in Editors.Diffs)
+        {
+            diff.Diff?.FollowWhitespaces(on);
+        }
+        foreach (DiffWindow window in OwnedWindows.OfType<DiffWindow>())
+        {
+            window.View.ShowWhitespaces = on;
+        }
+        foreach (MergeWindow window in OwnedWindows.OfType<MergeWindow>())
+        {
+            window.View.ShowWhitespaces = on;
         }
     }
 
@@ -988,7 +1007,14 @@ public partial class MainWindow
                 return true;
             };
         }
-        view.Left.GotFocus += (_, _) => assist.LeaveDiff();
+        view.Left.GotFocus += (_, _) =>
+        {
+            assist.LeaveDiff();
+            caretWords.Ask();
+        };
+        view.Right.GotFocus += (_, _) => caretWords.Ask();
+        view.Left.SelectionChanged += (_, _) => caretWords.Ask();
+        view.Right.SelectionChanged += (_, _) => caretWords.Ask();
         if (view.IsEditable && host.Shown.File is { } file && view.Right.Document == file.Text)
         {
             assist.HoverIn(view.Right, file, host is DiffWindow ? () => true : () => Editors.ActiveGroup.Diff == view, (host as DiffWindow)?.Assist);
