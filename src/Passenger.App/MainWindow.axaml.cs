@@ -173,14 +173,7 @@ public partial class MainWindow : IdeWindow
         timelineMethod = new FrameApart(this, () => Debugger.FollowCaret());
         Editors.CaretMoved += (_, _) => timelineMethod.Ask();
         // The command line at once, which the input method's window follows.
-        Editors.ForEachEditor(editor => editor.VimModeChanged += (_, _) =>
-        {
-            status.ShowCommandLine(CaretShown);
-            caretWords.Ask();
-        });
-        Editors.ForEachEditor(editor => editor.VimCommandLineEnd = () => status.EndIn(editor));
-        Editors.ForEachEditor(editor => editor.VimRegisters = vimRegisters);
-        Editors.ForEachEditor(FollowVim);
+        Editors.ForEachEditor(FollowVimEditor);
         Editors.SaveFailed += (_, problem) => status.Text = problem;
         Editors.OpenFailed += (_, problem) => status.Text = problem;
         Editors.Refused += (_, problem) => Say(problem);
@@ -1548,8 +1541,27 @@ public partial class MainWindow : IdeWindow
     /// <summary>The status bar's caret and Vim mode words worded again, as <see cref="caretWords"/> runs it.</summary>
     private void UpdateCaret() => status.ShowCaret(CaretShown);
 
-    /// <summary>The editor whose caret the status bar words: the one shown, while it shows text.</summary>
-    private CodeEditor? CaretShown => Editors.Active is { HoldsText: true } ? Editors.CodeEditor : null;
+    /// <summary>The editor whose caret the status bar words: the one shown while it shows text, else a diff's or a merge's
+    /// side with the keys, so Vim mode and its command line show there.</summary>
+    private CodeEditor? CaretShown
+    {
+        get
+        {
+            if (Editors.Active is { HoldsText: true })
+            {
+                return Editors.CodeEditor;
+            }
+            object? focused = (windowKeys.Pressing ?? this).FocusManager?.GetFocusedElement();
+            if (focused is not CodeEditor)
+            {
+                focused = OwnedWindows.Select(w => w.FocusManager?.GetFocusedElement()).OfType<CodeEditor>().FirstOrDefault();
+            }
+            return focused is CodeEditor editor
+                && (editor.FindAncestorOfType<Vcs.DiffView>(includeSelf: false) is not null
+                    || editor.FindAncestorOfType<Vcs.MergeView>(includeSelf: false) is not null)
+                ? editor : null;
+        }
+    }
 
     private void OnProjectClicked(object? sender, RoutedEventArgs e) => ShowProjectMenu();
 

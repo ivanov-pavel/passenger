@@ -320,11 +320,15 @@ public partial class MainWindow
 
     /// <summary>The one way a code editor of the window takes the editor's settings: now, again each time it comes into the
     /// window, and as they change while it is there; its Ctrl+wheel and its keys' zoom change them for every editor. A tab
-    /// group's editor takes every one, a diff's or a merge's pane those of how its code looks and is read (its size,
-    /// spacing, ligatures, brace colours and wrapped lines' indent, the wheel's zoom and the middle button's scroll), and a
-    /// preview beside a list the indentation guides alone (<paramref name="taken"/>).</summary>
+    /// group's editor takes every one, a diff's or a merge's pane those of how its code looks and is read, Vim mode among
+    /// them (its size, spacing, ligatures, brace colours and wrapped lines' indent, the wheel's zoom and the middle
+    /// button's scroll), and a preview beside a list the indentation guides alone (<paramref name="taken"/>).</summary>
     internal void TakeEditorSettings(CodeEditor editor, EditorSettingsTaken taken)
     {
+        if (taken == EditorSettingsTaken.Look)
+        {
+            FollowVimEditor(editor);
+        }
         Take(editor, taken, settingsStore.Effective);
         editor.AttachedToVisualTree += (_, _) =>
         {
@@ -367,13 +371,13 @@ public partial class MainWindow
         editor.ZoomsWithWheel = with.WheelZoom;
         editor.MiddleClickScrolls = with.MiddleClick == MiddleClick.Autoscroll;
         editor.WrapIndent = with.SoftWrapIndent;
+        editor.UsesVim = with.VimMode;
+        editor.VimLeavesKeys = Declared.VimKeysToKeymap.Given(with);
         if (taken == EditorSettingsTaken.Whole)
         {
             editor.ShowLineNumbers = with.ShowLineNumbers;
             editor.ShowParameterHints = with.ParameterHints;
             editor.ShowTypeHints = with.TypeHints;
-            editor.UsesVim = with.VimMode;
-            editor.VimLeavesKeys = Declared.VimKeysToKeymap.Given(with);
             editor.ClosesTags = with.CloseTags;
             editor.TabStepsOverClosers = with.TabStepsOverClosers;
         }

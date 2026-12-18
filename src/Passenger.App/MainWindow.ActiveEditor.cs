@@ -4,11 +4,11 @@ using A = Passenger.App.AppActions;
 
 namespace Passenger.App;
 
-/// <summary>View, Active Editor: Soft-Wrap and Show Whitespaces for the file the editor shows (Soft-Wrap, with the keys
-/// in a diff or a merge, for that view's panes), and Increase, Decrease
-/// and Reset Font Size, which Ctrl+wheel (Cmd+wheel on macOS) also does while Settings allows it. A file opens
-/// soft-wrapped when Settings' masks match its name and with whitespace shown when Settings shows it; the font size is
-/// Settings' own, so a zoom reaches every editor and is kept as Settings keeps it.</summary>
+/// <summary>View, Active Editor: Soft-Wrap and Show Whitespaces for the file the editor shows (either, with the keys in a
+/// diff or a merge, for that view's panes), and Increase, Decrease and Reset Font Size, which Ctrl+wheel (Cmd+wheel on
+/// macOS) also does while Settings allows it. A file opens soft-wrapped when Settings' masks match its name and with
+/// whitespace shown when Settings shows it; the font size is Settings' own, so a zoom reaches every editor and is kept as
+/// Settings keeps it.</summary>
 public partial class MainWindow
 {
     private void AddActiveEditor()
@@ -38,10 +38,24 @@ public partial class MainWindow
             IsChecked = context => DiffWithKeys(context)?.SoftWrap ?? MergeWithKeys(context)?.SoftWrap ?? context.File?.SoftWrap == true,
             Menus = [new MenuPlace("View/Active Editor", 0, 0)],
         });
-        actions.Add(new IdeAction(A.ShowWhitespaces, ActionTitles.ShowWhitespaces, ActionGroups.Editor, context => context.File!.ShowWhitespaces = !context.File.ShowWhitespaces)
+        actions.Add(new IdeAction(A.ShowWhitespaces, ActionTitles.ShowWhitespaces, ActionGroups.Editor, context =>
         {
-            WhyNot = Refusals.NeedsFile,
-            IsChecked = context => context.File?.ShowWhitespaces == true,
+            if (DiffWithKeys(context) is { } diff)
+            {
+                diff.ShowWhitespaces = !diff.ShowWhitespaces;
+            }
+            else if (MergeWithKeys(context) is { } merge)
+            {
+                merge.ShowWhitespaces = !merge.ShowWhitespaces;
+            }
+            else
+            {
+                context.File!.ShowWhitespaces = !context.File.ShowWhitespaces;
+            }
+        })
+        {
+            WhyNot = context => DiffWithKeys(context) is null && MergeWithKeys(context) is null ? Refusals.NeedsFile(context) : null,
+            IsChecked = context => DiffWithKeys(context)?.ShowWhitespaces ?? MergeWithKeys(context)?.ShowWhitespaces ?? context.File?.ShowWhitespaces == true,
             Menus = [new MenuPlace("View/Active Editor", 1, 0)],
         });
         Add(A.IncreaseFontSize, ActionTitles.IncreaseFontSize, ActionGroups.Editor, _ => Zoom(settings.CodeSize() + 1),
@@ -65,9 +79,11 @@ public partial class MainWindow
     }
 
     /// <summary>The open files take a change to Settings' soft wrap or whitespace where it changes what Settings says of
-    /// them, so a file turned on or off from View, Active Editor stays so otherwise.</summary>
+    /// them, so a file turned on or off from View, Active Editor stays so otherwise; open diffs and merges follow
+    /// Show Whitespaces too.</summary>
     private void FollowViewSettings(AppSettings before, AppSettings next)
     {
+        bool spaces = next.ShowWhitespaces != before.ShowWhitespaces;
         foreach (OpenDocument document in Editors.Documents)
         {
             bool wraps = next.WrapsFile(document.Path);
@@ -75,10 +91,14 @@ public partial class MainWindow
             {
                 document.SoftWrap = wraps;
             }
-            if (next.ShowWhitespaces != before.ShowWhitespaces)
+            if (spaces)
             {
                 document.ShowWhitespaces = next.ShowWhitespaces;
             }
+        }
+        if (spaces)
+        {
+            FollowDiffWhitespaces(next.ShowWhitespaces);
         }
     }
 }

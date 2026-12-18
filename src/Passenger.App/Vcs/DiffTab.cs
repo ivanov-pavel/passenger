@@ -21,6 +21,9 @@ public sealed class DiffTab : IDiffHost
     /// <summary>Whether the tab's views hide unchanged lines, null until it has made one.</summary>
     private bool? hides;
 
+    /// <summary>Whether the tab's views show whitespaces, null until it has made one.</summary>
+    private bool? spaces;
+
     /// <param name="wire">What the window hangs on each view made (Jump to Source).</param>
     /// <param name="follows">Whether it follows the file chosen in the Commit window, until it is kept.</param>
     public DiffTab(EditorArea editors, DiffContent shown, Action<DiffView, IDiffHost> wire, bool follows = false)
@@ -56,6 +59,8 @@ public sealed class DiffTab : IDiffHost
         wire(view, this);
         view.SoftWrap = wraps ??= view.SoftWrap;
         view.SoftWrapChanged += (_, on) => Wrap(on);
+        view.ShowWhitespaces = spaces ??= view.ShowWhitespaces;
+        view.ShowWhitespacesChanged += (_, on) => Whitespaces(on);
         view.HideUnchanged = hides ??= view.HideUnchanged;
         view.HideUnchangedChanged += (_, on) => Hide(on);
         view.Right.SelectionChanged += (_, _) => Caret = view.Right.Selections.Primary.Caret;
@@ -75,6 +80,24 @@ public sealed class DiffTab : IDiffHost
             }
         }
     }
+
+    /// <summary>Show Whitespaces turned in one of the tab's views: every group showing the tab shows whitespaces alike, and
+    /// the views made after.</summary>
+    private void Whitespaces(bool on)
+    {
+        spaces = on;
+        foreach (Editors.EditorGroup group in editors.Groups)
+        {
+            if (group.Active == Document && group.Diff is { } view)
+            {
+                view.ShowWhitespaces = on;
+            }
+        }
+    }
+
+    /// <summary>Show Whitespaces turned in Settings: every view of the tab shows whitespaces alike, and the views made
+    /// after.</summary>
+    public void FollowWhitespaces(bool on) => Whitespaces(on);
 
     /// <summary>Hide Unchanged Lines turned in one of the tab's views: every group showing the tab hides alike, and the
     /// views made after.</summary>
