@@ -957,7 +957,7 @@
     <comment>Settings row label: DiffHideUnchanged.</comment>
   </data>
   <data name="DiffHideUnchangedNote" xml:space="preserve">
-    <value>Whether a new diff hides unchanged lines between changes, leaving the set number of lines around each change and a marker on each hidden stretch that opens it; off at first. A diff's own Settings changes it for that one alone.</value>
+    <value>Whether a diff hides unchanged lines between changes, leaving the set number of lines around each change and a marker on each hidden stretch that opens it; off at first. Changing it hides the diffs open afresh; a diff's own Settings changes it for that one alone.</value>
     <comment>Settings row note: DiffHideUnchanged.</comment>
   </data>
   <data name="DiffHideUnchangedWords" xml:space="preserve">

@@ -2,8 +2,9 @@ namespace Passenger.App.Settings;
 
 /// <summary>What an open Settings dialog changes of the look, shown before Apply over the settings in force (<see
 /// cref="SettingsStore.Effective"/>): only the looks it changed since it last applied, so another window's change
-/// meanwhile shows beside it, and a font or a language Settings refuses shown as the last one it took. Behaviour waits for
-/// Apply. Disposed as the dialog closes, the settings in force show again.</summary>
+/// meanwhile shows beside it, and a font or a language Settings refuses shown as the last one it took. Hiding unchanged
+/// lines in diffs and how many stay around changes show before Apply too; other behaviour waits for Apply. Disposed as the
+/// dialog closes, the settings in force show again.</summary>
 public sealed class SettingsPreview : IDisposable
 {
     private readonly SettingsStore store;
@@ -101,6 +102,8 @@ public sealed class SettingsPreview : IDisposable
         IndentGuides = Shown(from.IndentGuides, to.IndentGuides, saved.IndentGuides),
         ShowRuler = Shown(from.ShowRuler, to.ShowRuler, saved.ShowRuler),
         RulerColumn = Shown(from.RulerColumn, to.RulerColumn, saved.RulerColumn),
+        DiffHideUnchanged = Shown(from.DiffHideUnchanged, to.DiffHideUnchanged, saved.DiffHideUnchanged),
+        DiffContextLines = Shown(from.DiffContextLines, to.DiffContextLines, saved.DiffContextLines),
         ShowWhitespaces = Shown(from.ShowWhitespaces, to.ShowWhitespaces, saved.ShowWhitespaces),
         TerminalFontSize = Shown(from.TerminalFontSize, to.TerminalFontSize, saved.TerminalFontSize),
         ConsoleFontSize = Shown(from.ConsoleFontSize, to.ConsoleFontSize, saved.ConsoleFontSize),
