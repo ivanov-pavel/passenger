@@ -308,10 +308,14 @@ public partial class MainWindow
     /// <summary>The one way a code editor of the window takes the editor's settings: now, again each time it comes into the
     /// window, and as they change while it is there; its Ctrl+wheel and its keys' zoom change them for every editor. A tab
     /// group's editor takes every one (<paramref name="whole"/>), a diff's or a merge's pane those of how its code looks
-    /// and is read: its size, spacing, ligatures, brace colours and wrapped lines' indent, the wheel's zoom and the middle
-    /// button's scroll.</summary>
+    /// and is read, its Vim mode among them: its size, spacing, ligatures, brace colours and wrapped lines' indent, the
+    /// wheel's zoom and the middle button's scroll.</summary>
     internal void TakeEditorSettings(CodeEditor editor, bool whole)
     {
+        if (!whole)
+        {
+            FollowVimEditor(editor);
+        }
         Take(editor, whole, settingsStore.Effective);
         editor.AttachedToVisualTree += (_, _) =>
         {
@@ -344,13 +348,13 @@ public partial class MainWindow
         editor.ZoomsWithWheel = with.WheelZoom;
         editor.MiddleClickScrolls = with.MiddleClick == MiddleClick.Autoscroll;
         editor.WrapIndent = with.SoftWrapIndent;
+        editor.UsesVim = with.VimMode;
+        editor.VimLeavesKeys = Declared.VimKeysToKeymap.Given(with);
         if (whole)
         {
             editor.ShowLineNumbers = with.ShowLineNumbers;
             editor.ShowParameterHints = with.ParameterHints;
             editor.ShowTypeHints = with.TypeHints;
-            editor.UsesVim = with.VimMode;
-            editor.VimLeavesKeys = Declared.VimKeysToKeymap.Given(with);
             editor.ClosesTags = with.CloseTags;
             editor.TabStepsOverClosers = with.TabStepsOverClosers;
         }

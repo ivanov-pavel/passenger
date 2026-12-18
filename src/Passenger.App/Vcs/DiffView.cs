@@ -60,6 +60,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>The side the other is levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
     private CodeEditor leader;
     private bool softWrap;
+    private bool showWhitespaces;
     private string? separators;
     private string? note;
 
@@ -580,6 +581,27 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
     /// <summary>Soft-Wrap turned, which whoever shows the diff keeps for the views it makes after.</summary>
     public event EventHandler<bool>? SoftWrapChanged;
+
+    /// <summary>Whether both sides draw spaces as dots and tabs as arrows (Show Whitespaces), as Settings starts a diff or
+    /// the action turns it for that diff alone.</summary>
+    public bool ShowWhitespaces
+    {
+        get => showWhitespaces;
+        set
+        {
+            if (value == showWhitespaces)
+            {
+                return;
+            }
+            showWhitespaces = value;
+            Left.ShowWhitespaces = value;
+            Right.ShowWhitespaces = value;
+            ShowWhitespacesChanged?.Invoke(this, value);
+        }
+    }
+
+    /// <summary>Show Whitespaces turned, which a diff tab keeps for every view it makes and the views it is shown in.</summary>
+    public event EventHandler<bool>? ShowWhitespacesChanged;
 
     /// <summary>Whether unchanged lines between changes are hidden, keeping <see cref="ContextLines"/> lines around each
     /// change and a marker on each hidden stretch that opens it, as this diff alone: Settings starts a new diff with it.</summary>

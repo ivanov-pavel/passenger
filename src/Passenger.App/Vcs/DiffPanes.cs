@@ -8,17 +8,17 @@ using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
 
-/// <summary>Every diff and merge a window shows, made one way whoever opens it: each pane coloured by its file's language,
-/// a pane of an open file's own text in that file's colours as they change, and taking the editor's settings as the
-/// window's editors do; a diff's Highlighting Differences as Settings has it, kept for every diff after; Soft-Wrap as
-/// Settings has it as each is made; hiding unchanged lines around changes; and the colours let go as the view leaves.</summary>
+/// <summary>Every diff and merge a window shows, made one way whoever opens it: each pane coloured by its file's language
+/// and taking the editor's settings as the window's editors do; Highlighting Differences, Soft-Wrap, hiding unchanged
+/// lines and showing whitespaces as Settings has them; and the colours let go as the view leaves its window.</summary>
 /// <param name="chosen">Highlighting Differences as Settings has it now.</param>
 /// <param name="keep">Keeps the way a person chose in a diff.</param>
 /// <param name="takeSettings">Has a pane take the editor's settings, as the window's editors take them.</param>
 /// <param name="wraps">Whether a new diff or merge wraps its lines, as Settings has it now.</param>
 /// <param name="hides">Whether a new diff hides unchanged lines between changes, as Settings has it now.</param>
 /// <param name="context">How many unchanged lines before and after each change stay visible while others are hidden, as Settings has it now.</param>
-public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighlighting> keep, Action<CodeEditor> takeSettings, Func<bool> wraps, Func<bool> hides, Func<int> context)
+/// <param name="spaces">Whether a new diff or merge shows whitespaces, as Settings has it now.</param>
+public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighlighting> keep, Action<CodeEditor> takeSettings, Func<bool> wraps, Func<bool> hides, Func<int> context, Func<bool> spaces)
 {
     /// <summary>A file's diff: <paramref name="diff"/>'s other text on the left in <paramref name="leftPath"/>'s colours,
     /// <paramref name="mine"/> on the right in <paramref name="rightPath"/>'s, editable while it is <paramref name="open"/>'s
@@ -32,6 +32,7 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
         takeSettings(view.Left);
         takeSettings(view.Right);
         view.SoftWrap = wraps();
+        view.ShowWhitespaces = spaces();
         view.ContextLines = context();
         view.HideUnchanged = hides();
         return view;
@@ -47,6 +48,7 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
             takeSettings(pane);
         }
         view.SoftWrap = wraps();
+        view.ShowWhitespaces = spaces();
         return view;
     }
 

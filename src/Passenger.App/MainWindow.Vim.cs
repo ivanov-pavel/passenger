@@ -54,6 +54,20 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Gives a code editor the window's Vim mode: its mode and pending keys and command line in the status bar,
+    /// the window's registers and mappings shared with its other editors, and what it asks the window for.</summary>
+    private void FollowVimEditor(CodeEditor editor)
+    {
+        editor.VimModeChanged += (_, _) =>
+        {
+            status.ShowCommandLine(CaretShown);
+            caretWords.Ask();
+        };
+        editor.VimCommandLineEnd = () => status.EndIn(editor);
+        editor.VimRegisters = vimRegisters;
+        FollowVim(editor);
+    }
+
     private void FollowVim(CodeEditor editor)
     {
         editor.VimAsked += (_, request) => OnVimAsked(editor, request);
@@ -91,17 +105,31 @@ public partial class MainWindow
                 }
                 else
                 {
-                    VimWork(SaveExplicitly(all: false));
+                    VimWork(SaveExplicitly(all: false, WorkingDiffSide(editor)?.File));
                 }
                 break;
             case VimRequestKind.SaveAll:
                 Request(A.SaveAll);
                 break;
             case VimRequestKind.Close:
-                Request(A.CloseTab);
+                if (Avalonia.Controls.TopLevel.GetTopLevel(editor) is Vcs.DiffWindow window)
+                {
+                    window.Close();
+                }
+                else
+                {
+                    Request(A.CloseTab);
+                }
                 break;
             case VimRequestKind.SaveAndClose:
-                VimWork(SaveThenCloseAsync());
+                if (Avalonia.Controls.TopLevel.GetTopLevel(editor) is Vcs.DiffWindow diffWindow)
+                {
+                    VimWork(SaveThenCloseDiffWindowAsync(diffWindow, WorkingDiffSide(editor)?.File));
+                }
+                else
+                {
+                    VimWork(SaveThenCloseAsync());
+                }
                 break;
             case VimRequestKind.Open:
                 OpenFile(request.Path!);
@@ -111,6 +139,10 @@ public partial class MainWindow
                 if (actions!.WhyNot(A.Reformat, Context()) is { } refused)
                 {
                     Say(refused, RefusalPlace(A.Reformat));
+                }
+                else if (WorkingDiffSide(editor) is { } side)
+                {
+                    VimWork(VimReformatAsync(editor, side.File, request));
                 }
                 else if (editor == Editors.CodeEditor && Editors.Active is { } shown)
                 {
@@ -353,10 +385,20 @@ public partial class MainWindow
     private async Task SaveThenCloseAsync()
     {
         ActionContext asked = Editors.Active is { } file ? TabContext(Editors.ActiveGroup, file) : Context();
-        if (asked.Shown is { IsModified: true })
+        if (asked.Shown?.Saves is { IsModified: true })
         {
             await SaveExplicitly(all: false);
         }
         Request(A.CloseTab, asked);
+    }
+
+    /// <summary>:wq and :x in a diff window: its working file saved where it changed, then the window closed.</summary>
+    private async Task SaveThenCloseDiffWindowAsync(Vcs.DiffWindow window, OpenDocument? file)
+    {
+        if (file is { IsModified: true })
+        {
+            await SaveExplicitly(all: false, file);
+        }
+        window.Close();
     }
 }

@@ -142,10 +142,10 @@ public partial class MainWindow
     /// Reformat on save), which an explicit save runs and autosave never does, each one undoable edit. The files are saved
     /// whatever came of those, a file Reformat on save left as it was said once. An agent's ide_action that ran it answers
     /// once its saves have landed (<see cref="ActionWork.Unseen"/>), the person seeing nothing of it.</summary>
-    private async Task SaveExplicitly(bool all)
+    private async Task SaveExplicitly(bool all, OpenDocument? file = null)
     {
         using Working underWay = work.Unseen(all ? AppActions.SaveAll : AppActions.Save);
-        OpenDocument? pressed = all ? null : Editors.Active?.Saves;
+        OpenDocument? pressed = all ? null : file ?? Editors.Active?.Saves;
         List<OpenDocument> saving = all ? [.. Editors.Documents.Where(d => d.IsModified)] : pressed is { IsModified: true } ? [pressed] : [];
         Words? held = await Editors.ClearAsync([.. saving.Select(d => d.Path)]);
         if (held is not null)

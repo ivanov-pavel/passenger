@@ -65,6 +65,7 @@ public sealed class MergeView : DockPanel
     /// <summary>The pane the others are levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
     private CodeEditor leader;
     private bool softWrap;
+    private bool showWhitespaces;
     private bool closed;
 
     public MergeView(MergeTexts texts, string name)
@@ -197,6 +198,24 @@ public sealed class MergeView : DockPanel
             Result.SoftWrap = value;
             Right.SoftWrap = value;
             settings.ContextMenu = SettingsMenu();
+        }
+    }
+
+    /// <summary>Whether the three panes draw spaces as dots and tabs as arrows (Show Whitespaces), as Settings starts a
+    /// merge or the action turns it for that merge alone.</summary>
+    public bool ShowWhitespaces
+    {
+        get => showWhitespaces;
+        set
+        {
+            if (value == showWhitespaces)
+            {
+                return;
+            }
+            showWhitespaces = value;
+            Left.ShowWhitespaces = value;
+            Result.ShowWhitespaces = value;
+            Right.ShowWhitespaces = value;
         }
     }
 
