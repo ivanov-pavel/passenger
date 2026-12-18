@@ -825,8 +825,22 @@ public partial class MainWindow
     /// <summary>A version of a file as Copy Path with Line names its lines, as git writes it; none outside a repository.</summary>
     private string? VersionPlace(string revision, string path) => session.Vcs.Repository is { } repository ? LinePlaces.OfVersion(revision, repository.Relative(path)) : null;
 
-    /// <summary>The count of unchanged lines shown around changes changed in Settings: every view of the open diff tabs and
-    /// of the diff windows hides around it afresh.</summary>
+    /// <summary>Hiding unchanged lines changed in Settings or its dialog's preview: every view of the open diff tabs and of
+    /// the diff windows hides or shows them afresh.</summary>
+    private void FollowDiffHidden(bool hidden)
+    {
+        foreach (Workspace.OpenDocument diff in Editors.Diffs)
+        {
+            diff.Diff?.FollowHidden(hidden);
+        }
+        foreach (DiffWindow window in OwnedWindows.OfType<DiffWindow>())
+        {
+            window.View.HideUnchanged = hidden;
+        }
+    }
+
+    /// <summary>The count of unchanged lines shown around changes changed in Settings or its dialog's preview: every view
+    /// of the open diff tabs and of the diff windows hides around it afresh.</summary>
     private void FollowDiffContext(int lines)
     {
         foreach (Workspace.OpenDocument diff in Editors.Diffs)
