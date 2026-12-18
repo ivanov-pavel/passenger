@@ -813,16 +813,31 @@ public partial class MainWindow
     private static Task<FileDiff> ComparedAsync(string before, TextSnapshot after) => BackgroundWork.Run(() => FileDiff.Compare(before, after));
 
     /// <summary>How the window's diffs and merges are made: Highlighting Differences as Settings has it, kept when a diff
-    /// changes it, each pane taking the editor's settings as the window's editors do, Soft-Wrap as Settings starts one, and
-    /// a diff's sides their menu.</summary>
+    /// changes it, each pane taking the editor's settings as the window's editors do, Soft-Wrap as Settings starts one,
+    /// whether unchanged lines are hidden and how many around each change stay shown, and a diff's sides their menu.</summary>
     private DiffPanes Diffs => diffs ??= new(() => settings.DiffHighlighting, way => ApplySettings(settings with { DiffHighlighting = way }),
-        pane => TakeEditorSettings(pane, EditorSettingsTaken.Look), () => settings.DiffSoftWrap, ShowDiffSideMenu);
+        pane => TakeEditorSettings(pane, EditorSettingsTaken.Look), () => settings.DiffSoftWrap, () => settings.DiffHideUnchanged,
+        () => settings.DiffContextLines, ShowDiffSideMenu);
 
     /// <summary>A file on disk as Copy Path with Line names its lines.</summary>
     private string FilePlace(string path) => LinePlaces.OfFile(path, session.Folder);
 
     /// <summary>A version of a file as Copy Path with Line names its lines, as git writes it; none outside a repository.</summary>
     private string? VersionPlace(string revision, string path) => session.Vcs.Repository is { } repository ? LinePlaces.OfVersion(revision, repository.Relative(path)) : null;
+
+    /// <summary>The count of unchanged lines shown around changes changed in Settings: every view of the open diff tabs and
+    /// of the diff windows hides around it afresh.</summary>
+    private void FollowDiffContext(int lines)
+    {
+        foreach (Workspace.OpenDocument diff in Editors.Diffs)
+        {
+            diff.Diff?.FollowContext(lines);
+        }
+        foreach (DiffWindow window in OwnedWindows.OfType<DiffWindow>())
+        {
+            window.View.ContextLines = lines;
+        }
+    }
 
     /// <summary>What a commit did to a file: its first parent's text beside its own, both read-only.</summary>
     public async Task<IDiffHost?> ShowCommitDiffAsync(CommitInfo commit, FileChange file, VcsController? of = null)

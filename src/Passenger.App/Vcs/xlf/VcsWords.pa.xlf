@@ -97,6 +97,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {ਕਮਿਟ ਹੋਇਆ} one {# ਫ਼ਾਈਲ ਕਮਿਟ ਹੋਈ} other {# ਫ਼ਾਈਲਾਂ ਕਮਿਟ ਹੋਈਆਂ}}: {message}</target>
         <note>What a commit did; {message} is the commit message's first line.</note>
       </trans-unit>
+      <trans-unit id="HideUnchangedLines">
+        <source>Hide unchanged lines</source>
+        <target state="new">Hide unchanged lines</target>
+        <note>A diff's Settings menu: the check box hiding unchanged lines between changes.</note>
+      </trans-unit>
+      <trans-unit id="UnchangedLines">
+        <source>{count, plural, one {# unchanged line} other {# unchanged lines}}</source>
+        <target state="new">{count, plural, one {# unchanged line} other {# unchanged lines}}</target>
+        <note>A diff's marker after the line a folded stretch of unchanged lines is hidden under; {count} is how many lines it hides.</note>
+      </trans-unit>
       <trans-unit id="CommittedUpstreamAhead">
         <source>{committed}; {upstream} has moved ahead by {count, plural, one {# commit} other {# commits}}: Update Project brings {count, plural, one {it} other {them}} in</source>
         <target state="new">{committed}; {upstream} has moved ahead by {count, plural, one {# commit} other {# commits}}: Update Project brings {count, plural, one {it} other {them}} in</target>
