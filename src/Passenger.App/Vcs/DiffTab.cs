@@ -90,6 +90,9 @@ public sealed class DiffTab : IDiffHost
         }
     }
 
+    /// <summary>Hide Unchanged Lines turned in Settings: every view of the tab hides alike, and the views made after.</summary>
+    public void FollowHidden(bool on) => Hide(on);
+
     /// <summary>The count of unchanged lines shown around changes turned in Settings: every view of the tab hides around
     /// it afresh.</summary>
     public void FollowContext(int lines)

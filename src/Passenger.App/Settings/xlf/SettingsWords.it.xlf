@@ -1163,8 +1163,8 @@
         <note>Settings row label: DiffHideUnchanged.</note>
       </trans-unit>
       <trans-unit id="DiffHideUnchangedNote">
-        <source>Whether a new diff hides unchanged lines between changes, leaving the set number of lines around each change and a marker on each hidden stretch that opens it; off at first. A diff's own Settings changes it for that one alone.</source>
-        <target state="new">Whether a new diff hides unchanged lines between changes, leaving the set number of lines around each change and a marker on each hidden stretch that opens it; off at first. A diff's own Settings changes it for that one alone.</target>
+        <source>Whether a diff hides unchanged lines between changes, leaving the set number of lines around each change and a marker on each hidden stretch that opens it; off at first. Changing it hides the diffs open afresh; a diff's own Settings changes it for that one alone.</source>
+        <target state="new">Whether a diff hides unchanged lines between changes, leaving the set number of lines around each change and a marker on each hidden stretch that opens it; off at first. Changing it hides the diffs open afresh; a diff's own Settings changes it for that one alone.</target>
         <note>Settings row note: DiffHideUnchanged.</note>
       </trans-unit>
       <trans-unit id="DiffHideUnchangedWords">

@@ -133,6 +133,14 @@ public partial class MainWindow
         AppSettings next = settingsStore.Effective;
         FollowEditorSettings(next);
         Editors.ShowsNavigationBar = next.ShowNavigationBar;
+        if (next.DiffHideUnchanged != visualSettings.DiffHideUnchanged)
+        {
+            FollowDiffHidden(next.DiffHideUnchanged);
+        }
+        if (next.DiffContextLines != visualSettings.DiffContextLines)
+        {
+            FollowDiffContext(next.DiffContextLines);
+        }
         FollowViewSettings(visualSettings, next);
         FollowArrangement(next);
         FollowTitleBar(next);
@@ -201,6 +209,10 @@ public partial class MainWindow
         if (next.OpenDiffsIn != before.OpenDiffsIn)
         {
             MoveDiffs(next.OpenDiffsIn);
+        }
+        if (next.DiffHideUnchanged != before.DiffHideUnchanged)
+        {
+            FollowDiffHidden(next.DiffHideUnchanged);
         }
         if (next.DiffContextLines != before.DiffContextLines)
         {
