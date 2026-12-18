@@ -20,9 +20,8 @@ public readonly record struct SidesAt(SelectionSet Left, Vector LeftScroll, Sele
 /// Shift+F7 (F8 and Shift+F8 too off the Mac) go to the next and previous one; F4 asks for its file at the caret's line;
 /// Settings (<see cref="AppActions.DiffSettings"/>) chooses how differences are highlighted, whether lines wrap
 /// (<see cref="SoftWrap"/>) and whether unchanged lines between changes are hidden (<see cref="HideUnchanged"/>); Find
-/// searches the side with the caret (<see cref="ShowFind"/>). Where one side's version has no such file (new since it, or
-/// gone), the other stands alone across the whole width, its title tagged so (<see cref="NoFile"/>). Made by
-/// <see cref="DiffPanes"/>.</summary>
+/// searches the side with the caret (<see cref="ShowFind"/>). Where one side has no such file (new since it, or gone), the
+/// other stands alone across the width, its title tagged so (<see cref="NoFile"/>). Made by <see cref="DiffPanes"/>.</summary>
 public sealed class DiffView : DockPanel, IOwnKeys
 {
     /// <summary>How long editing pauses before the differences are worked out again.</summary>

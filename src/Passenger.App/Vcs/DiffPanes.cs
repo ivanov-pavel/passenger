@@ -8,9 +8,8 @@ using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
 
-/// <summary>Every diff and merge a window shows, made one way whoever opens it: each pane coloured by its file's language
-/// and taking the editor's settings as the window's editors do; Highlighting Differences, Soft-Wrap, hiding unchanged
-/// lines and showing whitespaces as Settings has them; and the colours let go as the view leaves its window.</summary>
+/// <summary>Every diff and merge a window shows, made one way whoever opens it: each pane coloured by its language and
+/// taking the editor's settings; differences, wrapping, hiding unchanged lines and whitespace as Settings has them.</summary>
 /// <param name="chosen">Highlighting Differences as Settings has it now.</param>
 /// <param name="keep">Keeps the way a person chose in a diff.</param>
 /// <param name="takeSettings">Has a pane take the editor's settings, as the window's editors take them.</param>
@@ -36,6 +35,12 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
         }
         view.HighlightingChanged += (_, way) => keep(way);
         Colour(view, [(view.Left, leftPath, null), (view.Right, rightPath, open)]);
+        bool sameFile = open is not null && PathNames.Same(leftPath, rightPath);
+        Languages.Language leftLanguage = sameFile ? open!.Language : Languages.Language.ForPath(leftPath);
+        Languages.Language rightLanguage = open?.Language ?? Languages.Language.ForPath(rightPath);
+        LanguageOf(view.Left, leftLanguage, sameFile ? open!.Indentation.Options : leftLanguage.Indent);
+        LanguageOf(view.Right, rightLanguage, open?.Indentation.Options ?? rightLanguage.Indent,
+            open is null ? 0 : EditorConfig.Number(open.Conventions["max_line_length"]) ?? 0);
         takeSettings(view.Left);
         takeSettings(view.Right);
         view.SoftWrap = wraps();
@@ -51,13 +56,28 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
     {
         MergeView view = new(texts, Path.GetFileName(path)) { Place = place };
         Colour(view, [(view.Left, path, null), (view.Result, path, null), (view.Right, path, null)]);
+        Languages.Language language = Languages.Language.ForPath(path);
+        IndentOptions indent = FileIndent.Of(path, texts.Base);
         foreach (CodeEditor pane in (CodeEditor[])[view.Left, view.Result, view.Right])
         {
+            LanguageOf(pane, language, indent);
             takeSettings(pane);
         }
         view.SoftWrap = wraps();
         view.ShowWhitespaces = spaces();
         return view;
+    }
+
+    /// <summary>Gives a pane its file's language — comments, markup, wrap width and whether a paste is reindented — and
+    /// its indentation: the open file's own while it is shown, else the language's.</summary>
+    private static void LanguageOf(CodeEditor pane, Languages.Language language, IndentOptions indent, int lineLength = 0)
+    {
+        pane.LineCommentPrefix = language.LineComment;
+        pane.BlockComment = language.BlockComment;
+        pane.Markup = language.Markup;
+        pane.Indent = indent;
+        pane.LineLength = lineLength;
+        pane.ReindentsPaste = language.ReindentsPaste;
     }
 
     /// <summary>Colours each pane while the view is in a window: let go as it leaves one, made again as it is put back
@@ -105,6 +125,11 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
                 if (e.PropertyName == nameof(OpenDocument.Highlighter))
                 {
                     pane.Highlighter = open.Highlighter;
+                }
+                else if (e.PropertyName == nameof(OpenDocument.Indentation))
+                {
+                    pane.Indent = open.Indentation.Options;
+                    pane.LineLength = EditorConfig.Number(open.Conventions["max_line_length"]) ?? 0;
                 }
             }
             open.PropertyChanged += OnOpenChanged;
