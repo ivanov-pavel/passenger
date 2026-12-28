@@ -703,6 +703,11 @@ public partial class MainWindow
     private async Task<IDiffHost?> HeadDiffAsync(string path, Func<DiffContent, IDiffHost?> show)
     {
         VcsController vcs = session.VcsFor(path);
+        // A submodule folder's diff is its move in the repository that records it, not its own working tree's.
+        if (vcs.IsSubmodule && vcs.Repository is { } submodule && PathNames.Same(submodule.Root, path))
+        {
+            vcs = session.VcsFor(Path.GetDirectoryName(submodule.Root) ?? submodule.Root);
+        }
         if (vcs.Repository is null)
         {
             status.Text = vcs.NoRepository;

@@ -123,7 +123,7 @@ public partial class MainWindow
     private ActionContext ContextAt(object? focused, Docking.ToolWindow? tool)
     {
         ActionContext context = WorkingDiffSide(focused as CodeEditor) is { } side
-            ? new(side.File, side.Editor, focused, tool, session.Debug.IsDebugging ? session.Debug.Session?.State : null)
+            ? new(Editors.Active, side.Editor, focused, tool, session.Debug.IsDebugging ? session.Debug.Session?.State : null, side.File)
             : new(Editors.Active, Editors.CodeEditor, focused, tool, session.Debug.IsDebugging ? session.Debug.Session?.State : null);
         assist?.Follow(context);
         return context;

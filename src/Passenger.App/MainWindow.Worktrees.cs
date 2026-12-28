@@ -186,7 +186,7 @@ public partial class MainWindow
     /// <summary>A removal the person agreed to, done once the worktree has gone or stayed.</summary>
     private sealed record Removal(Task Ended);
 
-    /// <summary>Remove Worktree: in the branches panel, and Delete in Open Worktree:: refused, said, by the one rule
+    /// <summary>Remove Worktree: in the branches panel, and Delete in Open Worktree: refused, said, by the one rule
     /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>), before
     /// the question and once it is answered; else, the person agreeing, told what goes to the Trash with its folder (its
     /// changes no commit holds, the files git ignores there), its removal begun

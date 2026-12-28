@@ -2584,6 +2584,7 @@ public sealed partial class VcsTests : IDisposable
         Git("-c", "protocol.file.allow=always", "submodule", "add", "-q", library, "lib");
         Git("commit", "-q", "-m", "Lib");
         string lib = Path.Combine(folder, "lib");
+        TestGit.Author(lib);
         File.WriteAllText(Path.Combine(lib, "Lib.cs"), "class Lib { int size; }\n");
 
         MainWindow window = Open();

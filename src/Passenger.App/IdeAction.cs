@@ -73,9 +73,10 @@ public sealed record IdeAction(string Id, Words Title, Words Group, Action<Actio
 }
 
 /// <summary>Where an action runs: the tab shown and the file it is, its caret, the expression there, what has the keys (an
-/// editor, a text box, a tool window and the row chosen in it), and the debugger's state. Made as the action is asked
-/// for, before a menu or popup takes the keys.</summary>
-public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object? focused, ToolWindow? toolWindow, DebugState? debugging)
+/// editor, a text box, a tool window and the row chosen in it), and the debugger's state. An editable diff's right side
+/// runs editor actions on its working file in place of the tab shown. Made as the action is asked for, before a menu or
+/// popup takes the keys.</summary>
+public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object? focused, ToolWindow? toolWindow, DebugState? debugging, OpenDocument? working = null)
 {
     private string? symbol;
     private bool symbolRead;
@@ -86,8 +87,8 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
     public OpenDocument? Shown => shown;
 
     /// <summary>The file the active editor shows, as <see cref="Editors.EditorArea.ActiveFile"/> names it: null with none
-    /// open or a tab of no file shown.</summary>
-    public OpenDocument? File => shown is { OfNoFile: false } file ? file : null;
+    /// open or a tab of no file shown; for an editable diff's right side, the working file it edits.</summary>
+    public OpenDocument? File => working ?? (shown is { OfNoFile: false } file ? file : null);
 
     /// <summary>The active editor, which shows <see cref="File"/>.</summary>
     public CodeEditor Editor => editor;
@@ -96,7 +97,7 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
 
     /// <summary>Why an action changing what is shown greys while its editor refuses changes, in Refusals' words (<see
     /// cref="OpenDocument.ReadOnlyWhy"/>); null while it takes them, or nothing is shown.</summary>
-    public Words? ReadOnlyWhy => editor.IsReadOnly ? shown?.ReadOnlyWhy : null;
+    public Words? ReadOnlyWhy => editor.IsReadOnly ? (working ?? shown)?.ReadOnlyWhy : null;
 
     /// <summary>The selection, or the name at the caret with what it is a member of ("order.Total"), as the debugger
     /// evaluates it; null with neither.</summary>
@@ -155,7 +156,7 @@ public sealed class ActionContext(OpenDocument? shown, CodeEditor editor, object
     /// <summary>The same place with an agent asking (<see cref="ByAgent"/>).</summary>
     public ActionContext ForAgent() => Copy(toolWindow, byAgent: true);
 
-    private ActionContext Copy(ToolWindow? window, bool byAgent) => new(shown, editor, focused, window, debugging)
+    private ActionContext Copy(ToolWindow? window, bool byAgent) => new(shown, editor, focused, window, debugging, working)
     {
         Tab = Tab,
         ExplorerRow = ExplorerRow,
