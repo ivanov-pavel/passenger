@@ -300,7 +300,7 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         Assert.Equal(["Introduce local for 'price * count'", "Introduce local for all occurrences of 'price * count'"], window.Assist.Offered);
         PickTitled(window, "Introduce local for all occurrences of 'price * count'");
         Ui.WaitFor(() => !Text().Contains("price * count + price * count", StringComparison.Ordinal), "the local to be introduced");
-        Assert.Matches(@"\n        int (\w+) = price \* count;\n        return \1 \+ \1 / 10;\n", Text());
+        Assert.Matches(@"\n        var (\w+) = price \* count;\n        return \1 \+ \1 / 10;\n", Text());
         Assert.Equal("Introduce Variable done", window.Status);
         Ui.Run(window, EditorActions.Undo);
         Assert.True(Text() == prices, $"One Undo did not take the local back:\n{Text()}");

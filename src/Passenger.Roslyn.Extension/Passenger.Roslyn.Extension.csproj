@@ -89,6 +89,7 @@
     <Publicize Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" IncludeCompilerGeneratedMembers="false" />
     <Publicize Include="Microsoft.CodeAnalysis.Workspaces.MSBuild.Contracts" IncludeCompilerGeneratedMembers="false" />
     <Publicize Include="Microsoft.CodeAnalysis.Workspaces" IncludeCompilerGeneratedMembers="false" />
+    <Publicize Include="Microsoft.CodeAnalysis.CSharp.Workspaces" IncludeCompilerGeneratedMembers="false" />
     <Publicize Include="Microsoft.CodeAnalysis.Features" IncludeCompilerGeneratedMembers="false" />
     <!-- The compiler's analyzer driver with a severity filter, as a build runs analyzers (AsBuilt): only these, as the
          compiler's other internals share names with the server's. -->
