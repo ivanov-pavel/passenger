@@ -1272,6 +1272,42 @@ public sealed partial class VcsTests : IDisposable
         diff.Close();
     }
 
+    /// <summary>Refactor This' keys in a diff's right side of a file no tab shows ask the language server for the working
+    /// file even with Vim mode on, whose Ctrl with Shift and a letter leaves the key to the keymap.</summary>
+    [AvaloniaFact]
+    public void Refactor_this_keys_in_a_diffs_right_side_run_on_its_working_file_with_Vim_mode_on()
+    {
+        string shop = PathNames.Canonical(Path.Combine(folder, "Shop.cs"));
+        File.WriteAllText(shop, "class Shop\n{\n    int count;\n\n    void Add()\n    {\n        count++;\n        count += 2;\n    }\n}\n");
+        File.WriteAllText(Path.Combine(folder, "Shop.csproj"), TestProjects.Library());
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true }, "the C# language server to be ready");
+            window.ApplySettings(window.Settings with { VimMode = true });
+            Ui.Settle();
+            IDiffHost diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff of Shop.cs, which no tab shows")!;
+            DiffView view = OpenDiffs.ViewOf(diff);
+            view.Right.Focus();
+            string text = view.Right.Document.Snapshot.ToString();
+            int from = text.IndexOf("        count++;", StringComparison.Ordinal);
+            int to = text.IndexOf("        count += 2;", StringComparison.Ordinal) + "        count += 2;".Length;
+            Assert.True(from >= 0 && to > from, "Shop.cs's two statements were not in the diff's right side");
+            view.Right.Selections = SelectionSet.Single(new Selection(from, to));
+            Ui.Landed(() => view.Right.IsKeyboardFocusWithin, "the diff's right side to have the keys");
+            Ui.Press(OpenDiffs.KeysOf(diff), Ui.Shortcut(AppActions.RefactorThis));
+            Ui.WaitFor(() => window.Assist.Offered.Count > 0, () => $"Refactor This to list its refactorings in the diff's right side; status: {window.Status}");
+            Assert.Contains(window.Assist.Offered, title => title.StartsWith("Extract Method", StringComparison.Ordinal));
+            Ui.Press(OpenDiffs.KeysOf(diff), "ESCAPE");
+            diff.Close();
+        }
+        finally
+        {
+            window.ApplySettings(new Passenger.App.Settings.AppSettings());
+            window.Close();
+        }
+    }
+
     /// <summary>Go to Declaration on a diff's side of a file no tab shows goes where it goes from the file's own editor: the
     /// file is opened at the diff's caret and the caret goes on to the declaration of the name it was on.</summary>
     private void Go_to_Declaration_on_a_diffs_side_of_a_file_no_tab_shows_goes_to_the_declaration()

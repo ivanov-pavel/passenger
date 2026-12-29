@@ -582,14 +582,19 @@ public sealed partial class CodeEditor
     ];
 
     /// <summary>A key press in Vim's notation: a character typed with no modifier but Shift (or the AltGr a layout types
-    /// it with), Escape (Ctrl+[ too), Backspace, Enter, Tab, Ctrl and a letter, one of <see cref="NamedKeys"/>; anything
-    /// else a name Vim mode leaves to the keymap.</summary>
+    /// it with), Escape (Ctrl+[ too), Backspace, Enter, Tab, Ctrl and a letter with no Shift, one of
+    /// <see cref="NamedKeys"/>; anything else a name Vim mode leaves to the keymap, Ctrl and Shift with a letter among
+    /// them for the keymap's shortcuts.</summary>
     private static string VimKey(KeyEventArgs e)
     {
         KeyModifiers held = e.KeyModifiers & ~KeyModifiers.Shift;
         if (held == KeyModifiers.None && Array.FindIndex(NamedKeys, named => named.Key == e.Key && (named.Held == KeyModifiers.None || named.Held == e.KeyModifiers)) is int at and >= 0)
         {
             return NamedKeys[at].Name;
+        }
+        if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) == (KeyModifiers.Control | KeyModifiers.Shift) && e.Key is >= Key.A and <= Key.Z)
+        {
+            return VimKeys.Other;
         }
         return held switch
         {

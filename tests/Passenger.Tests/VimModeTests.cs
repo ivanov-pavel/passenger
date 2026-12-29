@@ -7,6 +7,7 @@ using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Settings;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -668,6 +669,42 @@ public sealed class VimModeTests : IDisposable
         }
 
         static string Shown(MainWindow window, string path) => window.EditorArea.Find(PathNames.Canonical(path))!.Text.Snapshot.ToString();
+    }
+
+    /// <summary>Ctrl with Shift and a letter is the keymap's, not Vim's Ctrl key: with Vim mode on, Ctrl+Shift+R runs the
+    /// action the keymap gives it, while plain Ctrl+R still redoes the last change.</summary>
+    [AvaloniaFact]
+    public void Ctrl_shift_letter_shortcuts_belong_to_the_keymap_and_ctrl_letters_still_to_vim()
+    {
+        (MainWindow window, CodeEditor editor) = Open("one\n");
+        try
+        {
+            window.ApplySettings(window.Settings with
+            {
+                VimMode = true,
+                Shortcuts = new() { [AppActions.ShowWhitespaces] = ["control shift R"] },
+            });
+            Ui.Settle();
+            OpenDocument file = window.EditorArea.Active!;
+            Assert.True(editor.UsesVim && !file.ShowWhitespaces, "Vim mode did not start without whitespaces shown with the test's shortcut");
+            Ui.Press(window, "control shift R");
+            Ui.Settle();
+            Assert.True(file.ShowWhitespaces, "Ctrl+Shift+R in Vim mode did not reach the keymap's Show Whitespaces");
+            Ui.Press(window, "control shift R");
+            Ui.Settle();
+            Assert.False(file.ShowWhitespaces, "A second Ctrl+Shift+R in Vim mode did not hide whitespaces again");
+            Keys(window, "x");
+            Assert.Equal("ne\n", Text(editor));
+            Keys(window, "u");
+            Ui.WaitFor(() => Text(editor) == "one\n", () => $"u left \"{Text(editor)}\"");
+            Ui.Press(window, "control R");
+            Ui.WaitFor(() => Text(editor) == "ne\n", () => $"Plain Ctrl+R left \"{Text(editor)}\", not the redo Vim gives it");
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
     }
 
     /// <summary>Vim mode's Ctrl keys are its own under every keymap preset, whatever the keymap binds to them: Ctrl+D and
